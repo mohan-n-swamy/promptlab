@@ -610,7 +610,9 @@ Contributions welcome! Areas of interest:
 
 ## Acknowledgments
 
-PromptLab was born from real-world prompt optimization work on production chatbots. The core mutate-replay-score-decide loop has been validated across 16+ optimization cycles producing measurable improvements (+54 score points) on a customer support system processing thousands of conversations daily.
+PromptLab is inspired by **Andrej Karpathy's AutoResearch concept** — the idea that LLMs can autonomously run research loops (hypothesize, test, evaluate, iterate) as a universal skill. The implementation draws directly from [balukosuri/Andrej-Karpathy-s-Autoresearch-As-a-Universal-Skill](https://github.com/balukosuri/Andrej-Karpathy-s-Autoresearch-As-a-Universal-Skill), which formalized this pattern into a practical framework. PromptLab applies the AutoResearch loop specifically to prompt optimization: mutate a hypothesis (prompt section), test it (replay), evaluate it (LLM-as-judge), and decide whether to keep it — running autonomously overnight.
+
+The core optimization loop has been validated across 16+ cycles producing measurable improvements (+54 score points) on a production customer support chatbot processing thousands of conversations daily.
 
 Built with [Anthropic Claude](https://www.anthropic.com), [Zod](https://zod.dev), [Commander.js](https://github.com/tj/commander.js), and TypeScript.
 
