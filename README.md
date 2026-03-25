@@ -610,7 +610,7 @@ Contributions welcome! Areas of interest:
 
 ## Acknowledgments
 
-PromptLab is inspired by **Andrej Karpathy's AutoResearch concept** — the idea that LLMs can autonomously run research loops (hypothesize, test, evaluate, iterate) as a universal skill. The implementation draws directly from [balukosuri/Andrej-Karpathy-s-Autoresearch-As-a-Universal-Skill](https://github.com/balukosuri/Andrej-Karpathy-s-Autoresearch-As-a-Universal-Skill), which formalized this pattern into a practical framework. PromptLab applies the AutoResearch loop specifically to prompt optimization: mutate a hypothesis (prompt section), test it (replay), evaluate it (LLM-as-judge), and decide whether to keep it — running autonomously overnight.
+PromptLab is inspired by **Andrej Karpathy's [AutoResearch](https://github.com/karpathy/autoresearch)** — the idea that LLMs can autonomously run research loops (hypothesize, test, evaluate, iterate) as a universal skill. Additional inspiration from [balukosuri/Andrej-Karpathy-s-Autoresearch-As-a-Universal-Skill](https://github.com/balukosuri/Andrej-Karpathy-s-Autoresearch-As-a-Universal-Skill), which explored this pattern as a reusable framework. PromptLab applies the AutoResearch loop specifically to prompt optimization: mutate a hypothesis (prompt section), test it (replay), evaluate it (LLM-as-judge), and decide whether to keep it — running autonomously overnight.
 
 The core optimization loop has been validated across 16+ cycles producing measurable improvements (+54 score points) on a production customer support chatbot processing thousands of conversations daily.
 
