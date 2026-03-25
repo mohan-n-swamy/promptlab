@@ -1,0 +1,1 @@
+Autonomous LLM prompt optimization framework. Iteratively mutates, replays, scores, and improves any system prompt using LLM-as-judge evaluation with guardrail protection. Runs overnight, no human intervention needed.

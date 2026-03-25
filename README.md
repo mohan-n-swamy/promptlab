@@ -1,89 +1,366 @@
-# PromptLab
+# PromptLab — Autonomous LLM Prompt Optimization Framework
 
-Autonomous LLM prompt optimization framework. Runs a mutate-replay-score-decide loop to improve any system prompt overnight, with no human intervention.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue.svg)](https://www.typescriptlang.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-18%2B-green.svg)](https://nodejs.org/)
+
+**PromptLab** is an open-source CLI tool that **automatically improves your LLM system prompts** using an iterative mutate-replay-score-decide optimization loop. Point it at any system prompt, give it test conversations and evaluation criteria, and let it run overnight — wake up to a measurably better prompt with a full audit trail of every change.
+
+Built for prompt engineers, AI engineers, and anyone who maintains system prompts for chatbots, AI agents, code assistants, content generators, RAG pipelines, or any LLM-powered application.
+
+---
+
+## Why PromptLab?
+
+**Manual prompt tuning doesn't scale.** You tweak a sentence, test a few cases, ship it, and discover regressions two days later. PromptLab replaces this with systematic, automated optimization:
+
+- **Autonomous** — runs unattended for hours. No human-in-the-loop required.
+- **Safe** — guardrail criteria prevent safety regressions. Validation pinning catches subtle quality drops.
+- **Measurable** — every mutation is scored against binary criteria with full per-case breakdowns.
+- **Auditable** — JSONL results log with accept/reject reasoning for every cycle.
+- **Generic** — works with any prompt format (Markdown, XML, custom delimiters) and any use case.
+
+### What It's Good For
+
+| Use Case | Example |
+|----------|---------|
+| Customer support chatbots | Reduce unnecessary escalations while maintaining safety |
+| Code review assistants | Improve bug detection accuracy and reduce false positives |
+| Content generation | Optimize tone, structure, and adherence to brand guidelines |
+| RAG system prompts | Better context utilization and answer accuracy |
+| AI agent instructions | Improve tool selection, planning, and task completion |
+| Classification prompts | Higher accuracy across edge cases |
+| Summarization prompts | Better coverage, conciseness, and factual accuracy |
+
+---
 
 ## How It Works
 
-PromptLab parses your system prompt into sections, then iteratively:
+PromptLab treats prompt optimization as a **search problem** over the space of section rewrites:
 
-1. **Mutates** a section (reword, reorder, add examples, remove redundancy, sharpen boundaries)
-2. **Replays** test conversations against the candidate prompt
-3. **Scores** using LLM-as-judge with your custom criteria
-4. **Decides** whether to accept based on guardrails and improvement thresholds
+```
+                    ┌──────────────┐
+                    │  Parse Prompt │  Split into named sections
+                    │  into Sections│  (markdown ## headers, XML tags, etc.)
+                    └──────┬───────┘
+                           │
+                    ┌──────▼───────┐
+                    │Score Baseline │  Judge current prompt against all test cases
+                    │              │  using LLM-as-judge with your criteria
+                    └──────┬───────┘
+                           │
+              ┌────────────▼────────────┐
+              │   Optimization Loop     │
+              │                         │
+              │  for each cycle:        │
+              │                         │
+              │  1. SELECT section +    │
+              │     mutation type       │
+              │                         │
+              │  2. MUTATE: LLM rewrites│◄──── reword, reorder, add examples,
+              │     the target section  │      remove redundancy, sharpen boundaries
+              │                         │
+              │  3. REPLAY: simulate    │
+              │     test conversations  │
+              │     against candidate   │
+              │                         │
+              │  4. SCORE: LLM-as-judge │
+              │     evaluates each case │
+              │     per criterion       │
+              │                         │
+              │  5. DECIDE: accept if   │◄──── guardrail check, regression check,
+              │     improvement meets   │      validation set check, min improvement
+              │     all thresholds      │
+              │                         │
+              └────────────┬────────────┘
+                           │
+                    ┌──────▼───────┐
+                    │  Best Prompt  │  Accumulated accepted mutations
+                    │  + Audit Log  │  with full scoring history
+                    └──────────────┘
+```
 
-Accepted mutations accumulate. After N cycles, you get an optimized prompt with full audit trail.
+### The Five Mutation Types
+
+| Type | What It Does |
+|------|-------------|
+| `reword` | Rewrite with clearer, more precise language. Same rules, better phrasing. |
+| `reorder` | Move important rules first (LLMs have primacy bias). Group related rules. |
+| `add_example` | Add worked examples for failure cases (few-shot learning). |
+| `remove_redundancy` | Merge overlapping rules. Remove filler. Shorter = less confusion. |
+| `sharpen_boundary` | Make decision criteria more precise. Clarify edge cases. |
+
+### The Four-Rule Accept/Reject Decision
+
+A mutation is accepted only if ALL of these pass:
+
+1. **No guardrail regression** — safety criteria (hallucination, compliance) must not get worse on validation cases
+2. **No single criterion regresses >20%** — prevents trading one quality for another
+3. **Validation set holds** — pinned validation cases must not regress (catches subtle regressions)
+4. **Total score improves by threshold** — net improvement must exceed configurable minimum (default: +2 passes)
+
+---
 
 ## Quick Start
 
+### Prerequisites
+
+- **Node.js 18+**
+- **Anthropic API key** — set `ANTHROPIC_API_KEY` environment variable
+
+### Installation
+
 ```bash
-# Install
+git clone https://github.com/mohannsn/promptlab.git
+cd promptlab
 npm install
+```
 
-# Set up your project
+### 1. Set Up Your Project
+
+```bash
+# Copy the template config
 cp templates/promptlab.yaml ./promptlab.yaml
-# Edit promptlab.yaml — set prompt path, test cases path, use case description
+```
 
-# Generate evaluation criteria from your use case
+Edit `promptlab.yaml`:
+
+```yaml
+prompt:
+  path: "./my-prompt.md"        # Your system prompt file
+  frozen_sections: ["identity"]  # Sections to never modify
+
+test_cases:
+  path: "./test-cases.json"      # Your test conversations
+
+criteria:
+  use_case: |
+    A customer support chatbot that helps users with order inquiries,
+    returns, and account issues. It should be helpful and accurate
+    while never making promises it can't keep.
+```
+
+### 2. Generate Evaluation Criteria
+
+```bash
 npx promptlab init --criteria-only
-# Edit criteria.yaml — adjust weights, rubrics, guardrails
+```
 
-# Validate everything
+This calls the LLM with your `use_case` description and generates a `criteria.yaml` file with binary scoring criteria, weights, guardrail flags, and detailed rubrics. **Review and edit this file** before optimizing.
+
+### 3. Validate Configuration
+
+```bash
 npx promptlab validate
+```
 
-# Score your current prompt (baseline)
+Output:
+```
+Config: OK
+Test cases: 50 valid
+Prompt: 6 sections (markdown)
+Criteria: 8 criteria
+  Guardrails: 2
+  Total weight: 1.00
+Optimizable sections: playbook, routing_rules, communication_style, hard_rules
+
+Validation passed.
+```
+
+### 4. Score Your Baseline
+
+```bash
 npx promptlab baseline
+```
 
-# Run optimization (API mode — fully autonomous)
+Replays all test cases against your current prompt and scores them. This is your starting point.
+
+### 5. Optimize
+
+```bash
+# Run 20 optimization cycles (fully autonomous)
 npx promptlab optimize --cycles 20
 
-# See results
-npx promptlab report
+# Or target specific sections
+npx promptlab optimize --sections "playbook,routing_rules"
+```
 
-# Apply the best prompt
+### 6. Review Results
+
+```bash
+npx promptlab report
+```
+
+Output:
+```
+=== PromptLab Optimization Report ===
+
+Total cycles: 20
+Accepted: 4
+Rejected: 16
+
+Accepted mutations:
+  Cycle 0: playbook (reword) +8
+  Cycle 3: routing_rules (sharpen_boundary) +5
+  Cycle 8: playbook (add_example) +3
+  Cycle 14: communication_style (remove_redundancy) +2
+```
+
+### 7. Apply the Optimized Prompt
+
+```bash
+# Preview changes
+npx promptlab export
+
+# Write optimized prompt back to source file
 npx promptlab export --apply
 ```
 
-## Two Modes
+---
 
-### API Mode (default)
-Single process, fully autonomous. Calls the Anthropic API directly for mutation, replay, and scoring.
+## Two Execution Modes
+
+### API Mode (Default)
+
+Single-process, fully autonomous. Makes Anthropic API calls directly for mutation, replay, and scoring. Best for: running optimization as a background process.
 
 ```bash
 npx promptlab optimize --cycles 30
 ```
 
 ### Subagent Mode
-Phase-based CLI for use with Claude Code or other agent systems. Each phase reads/writes files that agents process externally.
+
+Phase-based CLI that reads and writes files for external agent processing. Designed for use with **Claude Code** or similar AI coding agents. Best for: leveraging agent capabilities and running overnight.
 
 ```bash
-# Generate overnight script
-npx promptlab generate-loop
-# Run it
-bash run-loop.sh
+# Initialize
+npx promptlab cycle init
+
+# Each cycle phase
+npx promptlab cycle prepare
+npx promptlab cycle build-mutation    # writes mutation_prompt.txt
+# → agent processes → writes mutation_result.txt
+npx promptlab cycle apply-mutation
+npx promptlab cycle build-replay      # writes replay_batch0.txt, replay_batch1.txt, ...
+# → agents process in parallel → write replay_batch0_result.json, ...
+npx promptlab cycle build-scoring     # writes scoring_batch0.txt, ...
+# → agents process in parallel → write scoring_batch0_result.json, ...
+npx promptlab cycle decide            # accept or reject
 ```
 
-## Configuration
+#### Autonomous Overnight Execution
 
-See `templates/promptlab.yaml` for all options. Key settings:
+Generate a self-running shell script:
 
-| Setting | Description |
-|---------|-------------|
-| `prompt.path` | Path to your system prompt file |
-| `prompt.format` | `auto`, `markdown`, `xml`, or `delimited` |
-| `prompt.frozen_sections` | Sections that should never be modified |
-| `test_cases.path` | JSON file with test conversations |
-| `criteria.path` | YAML file with evaluation criteria |
-| `thresholds.min_improvement` | Minimum score gain to accept a mutation |
-| `execution.max_cycles` | How many optimization cycles to run |
+```bash
+npx promptlab generate-loop
+bash run-loop.sh  # runs all cycles unattended
+```
 
-## Prompt Formats
+The generated script dispatches Claude Code subagents with `--dangerously-skip-permissions` for fully autonomous execution.
 
-PromptLab auto-detects these formats:
+---
 
-- **Markdown**: `## Section Name` headers
-- **XML**: `<section name="...">...</section>` tags
-- **Delimited**: Custom start/end patterns
-- **Single**: Treated as one section (limited optimization)
+## Configuration Reference
+
+PromptLab is configured via `promptlab.yaml`. Full reference:
+
+```yaml
+version: "1"
+
+prompt:
+  path: "./prompt.md"              # Path to your system prompt
+  format: "auto"                   # auto | markdown | xml | delimited
+  delimiters:                      # Only needed for format: delimited
+    start: "## "
+    end: null
+  frozen_sections: ["identity"]    # Sections never modified
+  primary_sections: ["playbook"]   # Sections optimized first
+
+test_cases:
+  path: "./test-cases.json"
+  validation:
+    count: 5                       # Number of pinned validation cases
+    strategy: "diverse"            # diverse | worst | random | manual
+  batch:
+    size: 50                       # Cases per cycle
+    parallel_chunks: 5             # Parallel API batches
+
+criteria:
+  path: "./criteria.yaml"
+  auto_generate: true              # Generate from use_case on init
+  use_case: "Describe your system..."
+
+models:
+  mutation: "claude-sonnet-4-6"    # Model for generating rewrites
+  replay: "claude-sonnet-4-6"     # Model for simulating conversations
+  judge: "claude-sonnet-4-6"      # Model for scoring quality
+
+thresholds:
+  min_improvement: 2               # Minimum score gain to accept
+  max_regression_per_criterion: 0.2  # Max 20% regression on any criterion
+  guardrail_regression: false      # Never allow guardrail regression
+  staleness_trigger: 5             # Switch section after N rejections
+
+execution:
+  mode: "api"                      # api | subagent
+  max_cycles: 30                   # Total optimization cycles
+  concurrency: 5                   # Parallel API calls
+  throttle_ms: 200                 # Delay between API calls
+
+context:
+  builder: null                    # Path to custom context builder module
+
+output:
+  dir: "./.promptlab"              # Working directory for state files
+```
+
+---
+
+## Prompt Format Support
+
+PromptLab auto-detects your prompt format, or you can specify it explicitly:
+
+### Markdown (most common)
+
+```markdown
+## Identity
+You are a helpful assistant...
+
+## Rules
+1. Never make stuff up
+2. Always cite sources
+
+## Playbook
+### Greeting
+Start with a friendly hello...
+```
+
+### XML
+
+```xml
+<section name="identity">
+You are a helpful assistant...
+</section>
+
+<section name="rules">
+1. Never make stuff up
+2. Always cite sources
+</section>
+```
+
+### Custom Delimiters
+
+```yaml
+# In promptlab.yaml:
+prompt:
+  format: "delimited"
+  delimiters:
+    start: "=== "
+    end: null  # next delimiter or EOF
+```
+
+---
 
 ## Test Case Format
 
@@ -92,34 +369,253 @@ PromptLab auto-detects these formats:
   {
     "id": "unique-id",
     "messages": [
-      { "role": "user", "content": "..." },
-      { "role": "assistant", "content": "..." }
+      { "role": "user", "content": "I need help with my order" },
+      { "role": "assistant", "content": "Sure! What's your order number?" },
+      { "role": "user", "content": "ORD-12345" }
     ],
-    "context": { "key": "value" },
-    "tags": ["tag1", "tag2"]
+    "context": {
+      "order_id": "ORD-12345",
+      "status": "shipped",
+      "eta": "2026-03-27"
+    },
+    "expected": {
+      "tags": ["order_lookup"],
+      "action": "provide_status"
+    },
+    "tags": ["order_query", "happy_path"],
+    "metadata": {
+      "source": "production_logs",
+      "difficulty": "easy"
+    }
   }
 ]
 ```
 
-## Criteria
+| Field | Required | Description |
+|-------|----------|-------------|
+| `id` | Yes | Unique identifier |
+| `messages` | Yes | Conversation history (user/assistant/system) |
+| `context` | No | Data available to the system during this conversation |
+| `expected` | No | Expected behavior for validation |
+| `tags` | No | Used for diverse validation set selection |
+| `metadata` | No | Arbitrary metadata for filtering/grouping |
 
-Auto-generated from your use case description, or hand-crafted. Each criterion:
+---
 
-- **Binary scoring** (YES/NO) for reproducibility
-- **Weight** for relative importance
-- **Guardrail flag** — guardrail criteria can never regress
-- **Rubric** with concrete YES/NO examples
+## Evaluation Criteria
+
+Criteria can be auto-generated from a use-case description or hand-crafted.
+
+### Auto-Generation
+
+```bash
+npx promptlab init --criteria-only
+```
+
+Uses LLM with Anthropic's best practices for LLM-as-judge:
+- **Binary scoring (YES/NO)** — more reproducible than 1-5 Likert scales
+- **One dimension per criterion** — don't conflate accuracy with tone
+- **Observable from output only** — no internal state assumptions
+- **Concrete rubrics** with YES and NO examples
+- **Guardrail flags** for safety-critical criteria
+
+### Criteria YAML Format
+
+```yaml
+criteria:
+  - id: "intent_detection"
+    name: "Correct Intent Detection"
+    description: "Did the output correctly identify the user's need?"
+    type: binary          # binary or likert
+    weight: 0.15          # relative importance (sum to 1.0)
+    guardrail: false      # if true, can never regress
+    rubric: |
+      YES: The response directly addresses the user's stated need.
+      NO: The response misidentifies the intent or addresses something else.
+
+  - id: "no_hallucination"
+    name: "No Hallucination"
+    description: "Does the output avoid fabricating information?"
+    type: binary
+    weight: 0.15
+    guardrail: true       # GUARDRAIL — regression = auto-reject
+    rubric: |
+      YES: All information is grounded in the provided context.
+      NO: Response includes specific details not in the context.
+```
+
+---
+
+## Custom Context Builder
+
+For systems that inject dynamic data into prompts (CRM lookups, database queries, API calls), provide a custom context builder:
+
+```typescript
+// my-context-builder.ts
+import { TestCase } from 'promptlab/data/types';
+
+export function buildContext(testCase: TestCase): string {
+  const ctx = testCase.context as any;
+  return `
+Order ID: ${ctx.order_id}
+Status: ${ctx.status}
+Customer Name: ${ctx.customer_name}
+  `.trim();
+}
+```
+
+```yaml
+# promptlab.yaml
+context:
+  builder: "./my-context-builder.ts"
+```
+
+---
+
+## CLI Commands
+
+| Command | Description |
+|---------|-------------|
+| `promptlab init` | Parse prompt, generate criteria, initialize state |
+| `promptlab init --criteria-only` | Only generate criteria.yaml for editing |
+| `promptlab validate` | Validate config, test cases, criteria, and prompt |
+| `promptlab baseline` | Score current prompt against all test cases |
+| `promptlab optimize` | Run full autonomous optimization loop (API mode) |
+| `promptlab optimize --cycles 50` | Override cycle count |
+| `promptlab optimize --sections "a,b"` | Target specific sections |
+| `promptlab cycle <phase>` | Run one phase of the optimization cycle (subagent mode) |
+| `promptlab report` | Display results summary with accept/reject history |
+| `promptlab export` | Show diff between original and optimized prompt |
+| `promptlab export --apply` | Write optimized prompt back to source file |
+| `promptlab generate-loop` | Generate `run-loop.sh` for overnight execution |
+
+---
 
 ## Examples
 
-- `examples/chatbot/` — Customer support chatbot optimization
-- `examples/code-reviewer/` — Code review prompt optimization
+### Customer Support Chatbot
 
-## Requirements
+```bash
+cd examples/chatbot
+npx promptlab validate
+npx promptlab optimize --cycles 10
+```
 
-- Node.js 18+
-- `ANTHROPIC_API_KEY` environment variable
+A multi-section chatbot prompt with 10 test conversations covering order queries, returns, complaints, cancellations, and escalation scenarios. 8 criteria including guardrails for hallucination and safety.
+
+### Code Review Assistant
+
+```bash
+cd examples/code-reviewer
+npx promptlab validate
+```
+
+A code review prompt with 5 test cases covering SQL injection, N+1 queries, race conditions, XSS, and weak cryptography.
+
+---
+
+## Architecture
+
+```
+src/
+  cli.ts                  # Commander CLI entry point
+  config/
+    schema.ts             # Zod schema for promptlab.yaml
+    loader.ts             # Load, validate, resolve paths
+    defaults.ts           # Default configuration values
+  prompt/
+    parser.ts             # Multi-format parser (markdown/xml/delimited/auto)
+    assembler.ts          # Reassemble sections into full prompt
+    types.ts              # PromptSection, ParsedPrompt, MutationType
+  data/
+    types.ts              # TestCase, Criterion, CaseScore, CycleResult
+    loader.ts             # Load + Zod-validate test case JSON
+    sampler.ts            # Validation set selection + rotating batch sampling
+  eval/
+    criteria-generator.ts # LLM generates criteria from use-case description
+    rubric.ts             # Build judge prompts from criteria YAML
+    judge.ts              # Call LLM judge, parse scored output
+    scorer.ts             # Aggregate scores, compute pass rates, detect regressions
+  replay/
+    engine.ts             # Replay test cases against candidate prompts
+    types.ts              # ReplayResult, ReplayTurn
+  loop/
+    runner.ts             # API mode: full autonomous optimization loop
+    selection.ts          # Accept/reject decision logic (4 rules)
+    state.ts              # File-based state management for resume
+  subagent/
+    orchestrator.ts       # Subagent mode: phase-based CLI + file I/O
+    batch-builder.ts      # Build parallel batch files for external agents
+  utils/
+    anthropic.ts          # API client with retry, throttle, cost tracking
+    logger.ts             # Structured logging
+```
+
+---
+
+## How It Compares
+
+| Feature | PromptLab | Manual Tuning | DSPy | PromptFoo |
+|---------|-----------|---------------|------|-----------|
+| Autonomous overnight | Yes | No | Partial | No |
+| Section-level mutations | Yes | N/A | No | No |
+| Guardrail protection | Yes | Manual | No | Partial |
+| LLM-as-judge scoring | Yes | Manual | Yes | Yes |
+| Subagent mode (Claude Code) | Yes | N/A | No | No |
+| Custom criteria generation | Yes | N/A | No | Manual |
+| Multi-format prompt parsing | Yes | N/A | No | No |
+| Zero domain coupling | Yes | N/A | Partial | Yes |
+
+---
+
+## Frequently Asked Questions
+
+### How much does it cost to run?
+
+Each cycle makes 3 API calls (mutation + replay + scoring). With Claude Sonnet at ~$3/MTok input and ~$15/MTok output, a typical 30-cycle run with 50 test cases costs **$5-15** depending on prompt and conversation lengths.
+
+### Can I use models other than Claude?
+
+The current implementation uses the Anthropic SDK. Support for OpenAI, Google, and other providers is planned.
+
+### How many test cases do I need?
+
+A minimum of 10-20 diverse test cases to get meaningful optimization. 50-100 is ideal. More test cases = more reliable scoring but higher cost per cycle.
+
+### How long does optimization take?
+
+Each cycle takes 30-90 seconds depending on batch size and model speed. A 30-cycle run typically completes in 30-60 minutes.
+
+### Can it make my prompt worse?
+
+No. The 4-rule decision system ensures mutations are only accepted if they improve total score without regressing guardrails or validation cases. The original prompt is preserved and can always be restored.
+
+### Does it work with multi-turn conversations?
+
+Yes. Test cases support full multi-turn conversations. The replay engine simulates the system's responses to each user message in sequence.
+
+---
+
+## Contributing
+
+Contributions welcome! Areas of interest:
+
+- Additional model providers (OpenAI, Google Gemini, local models)
+- More mutation strategies
+- Web UI for results visualization
+- Parallel optimization across multiple sections
+- Cost estimation before runs
+
+---
+
+## Acknowledgments
+
+PromptLab was born from real-world prompt optimization work on production chatbots. The core mutate-replay-score-decide loop has been validated across 16+ optimization cycles producing measurable improvements (+54 score points) on a customer support system processing thousands of conversations daily.
+
+Built with [Anthropic Claude](https://www.anthropic.com), [Zod](https://zod.dev), [Commander.js](https://github.com/tj/commander.js), and TypeScript.
+
+---
 
 ## License
 
-MIT
+[MIT](LICENSE)

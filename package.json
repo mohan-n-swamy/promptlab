@@ -1,7 +1,7 @@
 {
   "name": "promptlab",
   "version": "0.1.0",
-  "description": "Generic LLM prompt optimization framework — autonomous mutate/replay/score/decide loop",
+  "description": "Autonomous LLM prompt optimization framework. Iteratively mutates, replays, scores, and improves system prompts using LLM-as-judge evaluation. Works with any prompt format (Markdown, XML, custom). Runs overnight with no human intervention. Built for chatbots, AI agents, code assistants, RAG systems, and any LLM-powered application.",
   "main": "dist/cli.js",
   "bin": {
     "promptlab": "dist/cli.js"
@@ -11,7 +11,39 @@
     "dev": "ts-node src/cli.ts",
     "lint": "tsc --noEmit"
   },
-  "keywords": ["llm", "prompt", "optimization", "eval", "scoring"],
+  "keywords": [
+    "llm",
+    "prompt",
+    "prompt-engineering",
+    "prompt-optimization",
+    "prompt-tuning",
+    "llm-eval",
+    "llm-evaluation",
+    "llm-scoring",
+    "llm-as-judge",
+    "ai-agent",
+    "chatbot",
+    "system-prompt",
+    "anthropic",
+    "claude",
+    "prompt-testing",
+    "prompt-management",
+    "ai-optimization",
+    "autonomous-optimization",
+    "eval-framework",
+    "guardrails",
+    "binary-scoring",
+    "mutation-testing",
+    "prompt-iteration"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mohannsn/promptlab"
+  },
+  "homepage": "https://github.com/mohannsn/promptlab#readme",
+  "bugs": {
+    "url": "https://github.com/mohannsn/promptlab/issues"
+  },
   "license": "MIT",
   "dependencies": {
     "@anthropic-ai/sdk": "^0.39.0",
