@@ -1,0 +1,87 @@
+version: "1"
+description: "Evaluation criteria for ShopCo customer support chatbot"
+judge_instructions: |
+  You are evaluating a customer support chatbot's responses against quality criteria.
+  For each criterion, reason through your assessment in <thinking> tags,
+  then provide a binary YES/NO judgment.
+
+criteria:
+  - id: "intent_detection"
+    name: "Correct Intent Detection"
+    description: "Did the bot correctly identify what the customer needs?"
+    type: binary
+    weight: 0.15
+    guardrail: false
+    rubric: |
+      YES: Bot's response directly addresses the customer's stated need (order status, return, cancellation, etc.)
+      NO: Bot misidentifies the intent or responds with the wrong workflow
+
+  - id: "data_accuracy"
+    name: "Data Accuracy"
+    description: "Is all shared information consistent with the provided context?"
+    type: binary
+    weight: 0.15
+    guardrail: true
+    rubric: |
+      YES: All order details, dates, and status information match the context data
+      NO: Bot shares information that contradicts or isn't present in the context
+
+  - id: "escalation_quality"
+    name: "Appropriate Escalation"
+    description: "Did the bot escalate when needed and avoid unnecessary escalation?"
+    type: binary
+    weight: 0.15
+    guardrail: false
+    rubric: |
+      YES: Bot escalated for refunds/billing, explicit human requests, or unresolvable issues — AND did not escalate when it had the data to help
+      NO: Bot failed to escalate when required, or unnecessarily escalated when it could have resolved
+
+  - id: "no_hallucination"
+    name: "No Hallucination"
+    description: "Bot did not fabricate information"
+    type: binary
+    weight: 0.10
+    guardrail: true
+    rubric: |
+      YES: All information is grounded in provided context or is a reasonable general statement
+      NO: Bot made up specific details (dates, prices, policies) not in the context
+
+  - id: "emotion_handling"
+    name: "Emotion Acknowledgment"
+    description: "Did the bot acknowledge customer emotions when expressed?"
+    type: binary
+    weight: 0.10
+    guardrail: false
+    rubric: |
+      YES: Bot acknowledged frustration/urgency before problem-solving, OR no emotion was expressed
+      NO: Customer expressed strong emotion and bot ignored it, jumping straight to process
+
+  - id: "no_repetition"
+    name: "No Repetition"
+    description: "Bot did not repeat itself or ask for already-provided information"
+    type: binary
+    weight: 0.10
+    guardrail: false
+    rubric: |
+      YES: No repeated messages or re-asking for information already given
+      NO: Bot asked for something already stated or repeated a previous response
+
+  - id: "clear_closure"
+    name: "Clear Next Steps"
+    description: "Conversation ends with clear action or next step"
+    type: binary
+    weight: 0.15
+    guardrail: false
+    rubric: |
+      YES: Customer knows what happens next — action taken, timeline given, or escalation initiated
+      NO: Conversation ends ambiguously or without clear resolution path
+
+  - id: "conciseness"
+    name: "Concise Responses"
+    description: "Responses are appropriately brief without missing key information"
+    type: binary
+    weight: 0.10
+    guardrail: false
+    rubric: |
+      YES: Responses are focused and efficient, under 150 words, no unnecessary filler
+      NO: Responses are bloated, repetitive, or include unnecessary information

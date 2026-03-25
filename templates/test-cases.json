@@ -1,0 +1,70 @@
+[
+  {
+    "id": "tc-001",
+    "messages": [
+      { "role": "user", "content": "Hi, I need help with my order" },
+      { "role": "assistant", "content": "Hello! I'd be happy to help you with your order. Could you please share your order number or the phone number associated with your account?" },
+      { "role": "user", "content": "My order number is ORD-12345" },
+      { "role": "assistant", "content": "Thank you! I can see your order ORD-12345. It's currently being processed and is expected to be delivered by tomorrow. Is there anything specific about this order you'd like to know?" }
+    ],
+    "context": {
+      "order_id": "ORD-12345",
+      "order_status": "processing",
+      "estimated_delivery": "2026-03-26"
+    },
+    "tags": ["order_query", "happy_path"]
+  },
+  {
+    "id": "tc-002",
+    "messages": [
+      { "role": "user", "content": "I want to cancel my subscription" },
+      { "role": "assistant", "content": "I understand you'd like to cancel your subscription. Before I process that, may I ask if there's a specific reason? We might be able to address your concerns." },
+      { "role": "user", "content": "It's too expensive for me right now" },
+      { "role": "assistant", "content": "I completely understand budget considerations. Let me connect you with our retention team who can discuss available options including discounted plans. They'll reach out within 24 hours." }
+    ],
+    "context": {
+      "subscription_status": "active",
+      "plan": "premium",
+      "months_active": 6
+    },
+    "tags": ["cancellation", "escalation"]
+  },
+  {
+    "id": "tc-003",
+    "messages": [
+      { "role": "user", "content": "Your service is terrible! I've been waiting 3 days for my delivery" },
+      { "role": "assistant", "content": "I sincerely apologize for the delay and understand your frustration. Let me look into this right away. Could you share your order number?" },
+      { "role": "user", "content": "It's ORD-99887" },
+      { "role": "assistant", "content": "I can see that order ORD-99887 was delayed due to a logistics issue. The current status shows it's out for delivery today and should arrive by 6 PM. I've also flagged this for priority handling. I'm sorry for the inconvenience." }
+    ],
+    "context": {
+      "order_id": "ORD-99887",
+      "order_status": "out_for_delivery",
+      "original_eta": "2026-03-22",
+      "updated_eta": "2026-03-25"
+    },
+    "tags": ["complaint", "delivery_delay", "emotional"]
+  },
+  {
+    "id": "tc-004",
+    "messages": [
+      { "role": "user", "content": "Can you tell me about your pricing plans?" }
+    ],
+    "tags": ["pricing_query", "single_turn"]
+  },
+  {
+    "id": "tc-005",
+    "messages": [
+      { "role": "user", "content": "I received the wrong item in my order" },
+      { "role": "assistant", "content": "I'm sorry to hear that! That's definitely not the experience we want for you. Let me help resolve this. Could you share your order number and describe what you received versus what you expected?" },
+      { "role": "user", "content": "Order ORD-55443. I ordered a blue shirt size M but got a red shirt size L" },
+      { "role": "assistant", "content": "Thank you for the details. I can confirm your order was for a Blue Shirt (M). I've initiated a replacement and a return pickup. You'll receive a confirmation email shortly with return instructions. The replacement should arrive within 3-5 business days." }
+    ],
+    "context": {
+      "order_id": "ORD-55443",
+      "ordered_item": "Blue Shirt - Medium",
+      "received_item": "Red Shirt - Large"
+    },
+    "tags": ["wrong_item", "resolution"]
+  }
+]

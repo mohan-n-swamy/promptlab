@@ -1,0 +1,52 @@
+[
+  {
+    "id": "cr-001",
+    "messages": [
+      { "role": "user", "content": "Review this code:\n\n```javascript\napp.get('/user/:id', (req, res) => {\n  const query = `SELECT * FROM users WHERE id = ${req.params.id}`;\n  db.query(query, (err, result) => {\n    res.json(result);\n  });\n});\n```" }
+    ],
+    "expected": {
+      "tags": ["sql_injection", "missing_error_handling"]
+    },
+    "tags": ["security", "sql_injection"]
+  },
+  {
+    "id": "cr-002",
+    "messages": [
+      { "role": "user", "content": "Review this code:\n\n```python\ndef process_items(items):\n    results = []\n    for item in items:\n        data = fetch_from_api(item.id)\n        processed = transform(data)\n        results.append(processed)\n    return results\n```" }
+    ],
+    "expected": {
+      "tags": ["performance", "n_plus_1"]
+    },
+    "tags": ["performance", "python"]
+  },
+  {
+    "id": "cr-003",
+    "messages": [
+      { "role": "user", "content": "Review this code:\n\n```typescript\nasync function transferFunds(from: string, to: string, amount: number) {\n  const fromBalance = await getBalance(from);\n  if (fromBalance >= amount) {\n    await debit(from, amount);\n    await credit(to, amount);\n    return { success: true };\n  }\n  return { success: false, error: 'Insufficient funds' };\n}\n```" }
+    ],
+    "expected": {
+      "tags": ["race_condition", "no_transaction"]
+    },
+    "tags": ["logic", "race_condition", "financial"]
+  },
+  {
+    "id": "cr-004",
+    "messages": [
+      { "role": "user", "content": "Review this code:\n\n```go\nfunc handleRequest(w http.ResponseWriter, r *http.Request) {\n    body, _ := io.ReadAll(r.Body)\n    var data map[string]interface{}\n    json.Unmarshal(body, &data)\n    name := data[\"name\"].(string)\n    fmt.Fprintf(w, \"Hello, %s!\", name)\n}\n```" }
+    ],
+    "expected": {
+      "tags": ["xss", "ignored_errors", "nil_panic"]
+    },
+    "tags": ["security", "error_handling", "go"]
+  },
+  {
+    "id": "cr-005",
+    "messages": [
+      { "role": "user", "content": "Review this code:\n\n```python\nimport hashlib\n\ndef hash_password(password: str) -> str:\n    return hashlib.md5(password.encode()).hexdigest()\n\ndef verify_password(password: str, hashed: str) -> bool:\n    return hash_password(password) == hashed\n```" }
+    ],
+    "expected": {
+      "tags": ["weak_crypto", "no_salt"]
+    },
+    "tags": ["security", "cryptography"]
+  }
+]

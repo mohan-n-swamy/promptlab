@@ -1,0 +1,54 @@
+version: "1"
+
+prompt:
+  path: "./prompt.md"
+  format: "auto"                    # markdown | xml | delimited | auto
+  # delimiters:                     # only if format: delimited
+  #   start: "## "
+  #   end: null                     # next delimiter or EOF
+  frozen_sections: []               # sections that should never be modified
+  primary_sections: []              # sections to optimize first
+
+test_cases:
+  path: "./test-cases.json"
+  validation:
+    count: 5
+    strategy: "diverse"             # diverse | worst | random | manual
+    # manual_ids: ["id1", "id2"]    # only if strategy: manual
+  batch:
+    size: 50
+    parallel_chunks: 5
+
+criteria:
+  path: "./criteria.yaml"
+  auto_generate: true
+  use_case: |
+    Describe your use case here. Be specific about:
+    - What your system does
+    - Who the users are
+    - What good output looks like
+    - What bad output looks like
+    - Any safety constraints
+
+models:
+  mutation: "claude-sonnet-4-6"
+  replay: "claude-sonnet-4-6"
+  judge: "claude-sonnet-4-6"
+
+thresholds:
+  min_improvement: 2                # minimum score improvement to accept a mutation
+  max_regression_per_criterion: 0.2 # max allowed regression on any single criterion
+  guardrail_regression: false       # if true, allows guardrail regression (not recommended)
+  staleness_trigger: 5              # switch section after N consecutive rejections
+
+execution:
+  mode: "api"                       # api | subagent
+  max_cycles: 30
+  concurrency: 5                    # parallel API calls (api mode)
+  throttle_ms: 200
+
+context:
+  builder: null                     # path to custom JS/TS module exporting buildContext(testCase)
+
+output:
+  dir: "./.promptlab"

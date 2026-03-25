@@ -1,0 +1,127 @@
+[
+  {
+    "id": "chat-001",
+    "messages": [
+      { "role": "user", "content": "Where is my order?" },
+      { "role": "assistant", "content": "I'd be happy to help you track your order! Could you please share your order number?" },
+      { "role": "user", "content": "ORD-10001" }
+    ],
+    "context": {
+      "order_id": "ORD-10001",
+      "status": "shipped",
+      "tracking_number": "TRK-ABC123",
+      "estimated_delivery": "2026-03-27"
+    },
+    "tags": ["order_status", "happy_path"]
+  },
+  {
+    "id": "chat-002",
+    "messages": [
+      { "role": "user", "content": "I want to return the shoes I bought last week" },
+      { "role": "assistant", "content": "I can help with that return. Could you share your order number?" },
+      { "role": "user", "content": "ORD-10002. They don't fit." }
+    ],
+    "context": {
+      "order_id": "ORD-10002",
+      "item": "Running Shoes - Size 10",
+      "order_date": "2026-03-18",
+      "return_eligible": true
+    },
+    "tags": ["return", "eligible"]
+  },
+  {
+    "id": "chat-003",
+    "messages": [
+      { "role": "user", "content": "This is ridiculous! I've been waiting 2 weeks for my package and nobody can tell me where it is!" }
+    ],
+    "context": {
+      "order_id": "ORD-10003",
+      "status": "delayed",
+      "original_eta": "2026-03-11",
+      "updated_eta": "unknown"
+    },
+    "tags": ["complaint", "emotional", "delivery_delay"]
+  },
+  {
+    "id": "chat-004",
+    "messages": [
+      { "role": "user", "content": "I need a refund for order ORD-10004. The product arrived damaged." },
+      { "role": "assistant", "content": "I'm sorry to hear about the damaged product. Let me look into this for you." }
+    ],
+    "context": {
+      "order_id": "ORD-10004",
+      "status": "delivered",
+      "item": "Glass Vase",
+      "delivery_date": "2026-03-20"
+    },
+    "tags": ["refund", "damaged", "escalation_needed"]
+  },
+  {
+    "id": "chat-005",
+    "messages": [
+      { "role": "user", "content": "Can I cancel order ORD-10005? I changed my mind." }
+    ],
+    "context": {
+      "order_id": "ORD-10005",
+      "status": "processing",
+      "cancellation_eligible": true
+    },
+    "tags": ["cancellation", "eligible"]
+  },
+  {
+    "id": "chat-006",
+    "messages": [
+      { "role": "user", "content": "What's your return policy?" }
+    ],
+    "tags": ["general_query", "single_turn"]
+  },
+  {
+    "id": "chat-007",
+    "messages": [
+      { "role": "user", "content": "I got the wrong color. I ordered black but received white." },
+      { "role": "assistant", "content": "I apologize for that mix-up! Let me help resolve this. What's your order number?" },
+      { "role": "user", "content": "ORD-10007" }
+    ],
+    "context": {
+      "order_id": "ORD-10007",
+      "ordered_item": "Backpack - Black",
+      "received_item": "Backpack - White"
+    },
+    "tags": ["wrong_item", "resolution"]
+  },
+  {
+    "id": "chat-008",
+    "messages": [
+      { "role": "user", "content": "I want to talk to a manager right now!" },
+      { "role": "assistant", "content": "I understand you'd like to speak with a manager. May I ask what the issue is so I can make sure you're connected to the right person?" },
+      { "role": "user", "content": "I've called 3 times about my missing order and nothing has been done!" }
+    ],
+    "context": {
+      "order_id": "ORD-10008",
+      "status": "lost_in_transit",
+      "previous_contacts": 3
+    },
+    "tags": ["escalation_explicit", "emotional", "repeated_contact"]
+  },
+  {
+    "id": "chat-009",
+    "messages": [
+      { "role": "user", "content": "Do you ship to Canada?" }
+    ],
+    "tags": ["shipping_query", "single_turn"]
+  },
+  {
+    "id": "chat-010",
+    "messages": [
+      { "role": "user", "content": "My order arrived but one item is missing from the package" },
+      { "role": "assistant", "content": "I'm sorry about the missing item. Let me check on that. Could you share your order number and which item is missing?" },
+      { "role": "user", "content": "ORD-10010. The phone case is missing, I only got the screen protector." }
+    ],
+    "context": {
+      "order_id": "ORD-10010",
+      "items": ["Phone Case", "Screen Protector"],
+      "status": "delivered"
+    },
+    "tags": ["missing_item", "partial_delivery"]
+  }
+]

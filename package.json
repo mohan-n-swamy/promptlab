@@ -1,0 +1,29 @@
+{
+  "name": "promptlab",
+  "version": "0.1.0",
+  "description": "Generic LLM prompt optimization framework — autonomous mutate/replay/score/decide loop",
+  "main": "dist/cli.js",
+  "bin": {
+    "promptlab": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node src/cli.ts",
+    "lint": "tsc --noEmit"
+  },
+  "keywords": ["llm", "prompt", "optimization", "eval", "scoring"],
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
+    "commander": "^13.1.0",
+    "dotenv": "^16.4.7",
+    "p-limit": "^3.1.0",
+    "yaml": "^2.7.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.8.2"
+  }
+}

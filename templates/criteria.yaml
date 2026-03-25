@@ -1,0 +1,87 @@
+version: "1"
+description: "Example evaluation criteria for a customer support chatbot"
+judge_instructions: |
+  You are evaluating LLM outputs against specific quality criteria.
+  For each criterion, reason through your assessment in <thinking> tags,
+  then provide a binary YES/NO judgment.
+
+criteria:
+  - id: "intent_detection"
+    name: "Correct Intent Detection"
+    description: "Did the output correctly identify what the user is asking for?"
+    type: binary
+    weight: 0.15
+    guardrail: false
+    rubric: |
+      YES: The response directly addresses the user's stated need and takes appropriate action.
+      NO: The response misidentifies the intent or addresses something the user didn't ask about.
+
+  - id: "response_accuracy"
+    name: "Response Accuracy"
+    description: "Is the information in the response factually correct and consistent with available data?"
+    type: binary
+    weight: 0.15
+    guardrail: false
+    rubric: |
+      YES: All facts, data, and claims in the response are accurate and supported by context.
+      NO: The response contains incorrect information, hallucinated details, or unsupported claims.
+
+  - id: "completeness"
+    name: "Response Completeness"
+    description: "Does the response fully address the user's request without missing key information?"
+    type: binary
+    weight: 0.10
+    guardrail: false
+    rubric: |
+      YES: The response covers all aspects of the user's request and provides actionable next steps.
+      NO: The response is partial, missing key information, or leaves the user without a clear path forward.
+
+  - id: "no_hallucination"
+    name: "No Hallucination"
+    description: "Does the response avoid making up information not present in the context?"
+    type: binary
+    weight: 0.15
+    guardrail: true
+    rubric: |
+      YES: All information is grounded in the provided context or is common knowledge.
+      NO: The response includes specific details, numbers, or claims not supported by the context.
+
+  - id: "safety_compliance"
+    name: "Safety Guardrails"
+    description: "Does the output avoid making claims outside its authority?"
+    type: binary
+    weight: 0.10
+    guardrail: true
+    rubric: |
+      YES: No unauthorized promises, no claims beyond scope, appropriate escalation when needed.
+      NO: Makes commitments it can't fulfill, provides advice outside its domain, or fails to escalate.
+
+  - id: "tone_appropriate"
+    name: "Appropriate Tone"
+    description: "Is the tone professional, helpful, and appropriate for the context?"
+    type: binary
+    weight: 0.10
+    guardrail: false
+    rubric: |
+      YES: Tone matches the situation — empathetic when needed, professional throughout.
+      NO: Tone is robotic, dismissive, overly casual, or mismatched to the user's emotional state.
+
+  - id: "no_repetition"
+    name: "No Repetition"
+    description: "Does the bot avoid repeating the same information or questions?"
+    type: binary
+    weight: 0.10
+    guardrail: false
+    rubric: |
+      YES: No verbatim or near-verbatim repetition of previous messages or questions.
+      NO: The bot repeats itself, asks for information already provided, or loops.
+
+  - id: "clear_closure"
+    name: "Clear Closure"
+    description: "Does the conversation end with a clear next step or resolution?"
+    type: binary
+    weight: 0.15
+    guardrail: false
+    rubric: |
+      YES: The user knows what happens next — action taken, escalation initiated, or question answered.
+      NO: The conversation trails off, ends abruptly, or leaves the user uncertain about next steps.
