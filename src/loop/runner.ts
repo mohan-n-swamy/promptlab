@@ -1,4 +1,5 @@
 import * as fs from 'fs';
+import * as path from 'path';
 import { PromptLabConfig } from '../config/schema';
 import { TestCase, CaseScore, CriteriaConfig, CycleResult } from '../data/types';
 import { ParsedPrompt, MutationType, MUTATION_TYPES } from '../prompt/types';
@@ -13,6 +14,7 @@ import { StateManager } from './state';
 import { shouldKeep } from './selection';
 import { sampleBatch, selectValidationCases } from '../data/sampler';
 import { complete } from '../utils/anthropic';
+import { MutationTracker } from '../tracker/mutation-tracker';
 import { info, warn } from '../utils/logger';
 import { PROMPT_ENGINEERING_REFERENCE } from '../eval/prompt-engineering-reference';
 
@@ -32,6 +34,26 @@ function buildMutationPrompt(
     add_example: 'Add 1-2 concrete worked examples showing correct behavior for the failure cases below. Show input → correct output pairs. Include both correct AND incorrect examples where helpful.',
     remove_redundancy: 'Merge overlapping rules. Remove filler and vague quantifiers. Eliminate contradictions. Shorter but same coverage. Every sentence should earn its place.',
     sharpen_boundary: 'Make decision boundaries more precise. Replace vague criteria ("when appropriate") with explicit if/then rules. Clarify edge cases. Define the "else" path.',
+    add_cot: 'Add a step-by-step reasoning checklist the system should mentally run through before responding. Use <thinking> style internal reasoning steps. Example: "Before responding, verify: 1) What is the intent? 2) Do I have the data to resolve this? 3) Does this need escalation?" Keep it short (3-5 steps max).',
+    xml_structure: 'Restructure this section using semantic XML tags to separate concerns clearly. Wrap related rules in descriptive tags like <escalation_rules>, <greeting_rules>, <data_lookup>. This helps the LLM parse complex sections unambiguously. Keep all existing rules — just reorganize into tagged blocks.',
+    add_context_why: 'For each major rule or instruction, add a brief WHY explanation. Claude generalizes better when it understands motivation. Example: "Always verify order exists before sharing status" → "Always verify order exists before sharing status — customers sometimes reference old/cancelled orders, and sharing stale data erodes trust." Keep explanations to one sentence each.',
+    positive_reframe: 'Convert all negative instructions ("don\'t do X", "never Y", "avoid Z") into positive instructions ("do A instead", "always B", "prefer C"). Positive framing is more effective than prohibitions. Example: "Don\'t ask for info you already have" → "Check context data before asking — use what you already know."',
+    explicit_routing: 'Convert all vague decision points into explicit IF/THEN/ELSE rules. Replace "escalate when appropriate", "if needed", "when necessary" with specific triggers. Every decision path must have: 1) exact trigger condition, 2) action to take, 3) explicit ELSE/default path. Format: IF [specific condition] THEN [action] ELSE [fallback].',
+    data_grounding: 'Add explicit data availability declarations. List what data the system HAS access to vs what it DOES NOT. Add trust level markers: system data = verified, user-stated = unverified. Add anti-hallucination rules: "Never invent data not present in context. If data is missing, say so."',
+    anti_pattern_fix: 'Audit this section for prompt engineering anti-patterns and fix them: 1) Contradictory rules (rules that conflict with each other), 2) Implicit assumptions (rules depending on unstated context), 3) Vague quantifiers ("some", "a few", "appropriate" → replace with specific numbers/criteria), 4) Redundant rules (same rule stated multiple ways → consolidate to one), 5) Missing default paths (decision trees without else/fallback). Fix all found issues.',
+    self_critique: 'Add a post-generation verification step. Append "Before finalizing, verify your response satisfies: [list key constraints from this section]." This makes the model self-check against stated rules before committing to an answer, catching constraint violations.',
+    escape_hatch: 'Add explicit fallback clauses for when the system cannot complete the task. For each action that depends on data or conditions, add "If [data/condition] is unavailable, [specific fallback action]." This reduces hallucination by giving the model a safe exit instead of forcing it to guess.',
+    task_decomposition: 'Split monolithic instructions into explicitly numbered sequential sub-steps. Convert "Handle X by doing A, B, and C" into "Step 1: A. Step 2: B. Step 3: C." Each step should be independently verifiable. This improves reliability on complex multi-part tasks.',
+    response_prefix: 'Add output format priming by starting the expected response structure in the instructions. Show the first few tokens of the desired format so the model continues in that pattern. Example: end with "Respond as: {status: ..., action: ..., message: ...}" to lock the output shape.',
+    repeat_instruction: 'Duplicate the single most critical instruction or constraint at the end of the section, after all context and examples. LLMs weight the end of prompts heavily (recency bias). Repeating the core rule at the bottom ensures it is not buried under examples or context.',
+    role_persona: 'Add or refine a specific expert persona definition. Go beyond generic "you are helpful" — specify domain expertise, experience level, behavioral style, and what the role cares about. Example: "You are a senior clinical pharmacist with 15 years experience who prioritizes patient safety over speed."',
+    risk_tiering: 'Classify all actions into explicit risk tiers. Tier 1 (safe): read-only, informational — proceed freely. Tier 2 (moderate): state-changing but reversible — confirm understanding. Tier 3 (high): irreversible or sensitive — require explicit authorization. Map each action in this section to a tier.',
+    output_structure_template: 'Replace free-form output instructions with a rigid structural template. Define exact fields, their types, and constraints. Example: instead of "provide a summary" use "Output: {verdict: PASS|FAIL, confidence: 0-100, evidence: [quote], next_action: string}". Structured output reduces ambiguity and enables downstream parsing.',
+    generate_knowledge_first: 'Add a pre-reasoning step that generates relevant domain knowledge or facts before applying them to the task. Insert "First, list the key facts relevant to this situation: ..." before the main action. This grounds the response in explicit knowledge rather than implicit assumptions.',
+    rephrase_before_respond: 'Add instructions for the system to rephrase the user\'s input in its own words before generating a response. "Before answering, restate what the user is asking in your own words to confirm understanding." This reduces misinterpretation of ambiguous inputs.',
+    system2_attention: 'Add instructions to identify and discard irrelevant context or distractors before reasoning. "First, identify which parts of the context are relevant to the user\'s actual question. Ignore irrelevant details." This prevents the model from being misled by noise in the input.',
+    skeleton_then_detail: 'Add instructions to first outline the response structure as a skeleton, then fill each section with substantive detail. "First, outline the key points you will cover. Then expand each point." This improves organization and completeness of complex responses.',
+    step_back_abstraction: 'Add instructions to derive high-level principles from the specific problem before reasoning toward a solution. "Before answering, identify the general principle or pattern at work here." This reduces errors from getting lost in surface-level details.',
   };
 
   const failureBlock = failures.slice(0, 5).map((f, i) =>
@@ -180,10 +202,15 @@ export async function runOptimization(
   state.writeState(optState);
   state.initResults();
 
+  // Initialize mutation tracker with baked-in priors
+  const priorsPath = path.join(__dirname, '..', '..', 'data', 'mutation_priors.json');
+  const tracker = new MutationTracker(priorsPath);
+
   // Main loop
   for (let cycle = 0; cycle < maxCycles; cycle++) {
     const sectionName = optimizableSections[optState.sectionIndex % optimizableSections.length];
-    const mutationType = MUTATION_TYPES[optState.mutationIndex % MUTATION_TYPES.length];
+    const eligibleMutations = MUTATION_TYPES as unknown as string[];
+    const mutationType = tracker.selectMutation(sectionName, eligibleMutations) as MutationType;
 
     info(`\n--- Cycle ${cycle + 1}/${maxCycles}: ${sectionName} (${mutationType}) ---`);
 
@@ -274,6 +301,9 @@ export async function runOptimization(
 
     info(`  ${decision.keep ? 'ACCEPTED' : 'REJECTED'}: ${decision.reason}`);
 
+    // Record outcome in global mutation tracker
+    tracker.record(mutationType, sectionName, decision.keep, candidateTotal - batchBaselineTotal);
+
     if (decision.keep) {
       state.writeSection(sectionName, mutatedContent);
       const newPrompt = assemblePrompt(replaceSection(parsed, sectionName, mutatedContent));
@@ -319,6 +349,8 @@ export async function runOptimization(
   info(`  Cycles: ${results.length}`);
   info(`  Accepted: ${accepted.length}`);
   info(`  Best score: ${optState.bestScore}`);
+  info('');
+  info(tracker.formatRankingTable());
 }
 
 function advanceTarget(state: any, sections: string[]): void {

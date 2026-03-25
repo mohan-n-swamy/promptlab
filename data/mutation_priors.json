@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "description": "Baked-in priors from autoprompt C14 optimization (25 cycles, Mar 2026). Updated manually when significant new data is available.",
+  "global": {
+    "reword": { "attempts": 5, "accepts": 2, "totalImprovement": 61 },
+    "reorder": { "attempts": 6, "accepts": 2, "totalImprovement": 62 },
+    "add_example": { "attempts": 6, "accepts": 1, "totalImprovement": 40 },
+    "remove_redundancy": { "attempts": 5, "accepts": 0, "totalImprovement": 0 },
+    "sharpen_boundary": { "attempts": 3, "accepts": 1, "totalImprovement": 21 },
+    "add_cot": { "attempts": 0, "accepts": 0, "totalImprovement": 0 },
+    "xml_structure": { "attempts": 0, "accepts": 0, "totalImprovement": 0 },
+    "add_context_why": { "attempts": 0, "accepts": 0, "totalImprovement": 0 },
+    "positive_reframe": { "attempts": 0, "accepts": 0, "totalImprovement": 0 },
+    "explicit_routing": { "attempts": 0, "accepts": 0, "totalImprovement": 0 },
+    "data_grounding": { "attempts": 0, "accepts": 0, "totalImprovement": 0 },
+    "anti_pattern_fix": { "attempts": 0, "accepts": 0, "totalImprovement": 0 },
+    "self_critique": { "attempts": 0, "accepts": 0, "totalImprovement": 0 },
+    "escape_hatch": { "attempts": 0, "accepts": 0, "totalImprovement": 0 },
+    "task_decomposition": { "attempts": 0, "accepts": 0, "totalImprovement": 0 },
+    "response_prefix": { "attempts": 0, "accepts": 0, "totalImprovement": 0 },
+    "repeat_instruction": { "attempts": 0, "accepts": 0, "totalImprovement": 0 },
+    "role_persona": { "attempts": 0, "accepts": 0, "totalImprovement": 0 },
+    "risk_tiering": { "attempts": 0, "accepts": 0, "totalImprovement": 0 },
+    "output_structure_template": { "attempts": 0, "accepts": 0, "totalImprovement": 0 },
+    "generate_knowledge_first": { "attempts": 0, "accepts": 0, "totalImprovement": 0 },
+    "rephrase_before_respond": { "attempts": 0, "accepts": 0, "totalImprovement": 0 },
+    "system2_attention": { "attempts": 0, "accepts": 0, "totalImprovement": 0 },
+    "skeleton_then_detail": { "attempts": 0, "accepts": 0, "totalImprovement": 0 },
+    "step_back_abstraction": { "attempts": 0, "accepts": 0, "totalImprovement": 0 }
+  },
+  "bySection": {
+    "STATIC_PLAYBOOK": {
+      "reword": { "attempts": 2, "accepts": 2, "totalImprovement": 61 },
+      "reorder": { "attempts": 2, "accepts": 2, "totalImprovement": 62 },
+      "add_example": { "attempts": 2, "accepts": 0, "totalImprovement": 0 },
+      "remove_redundancy": { "attempts": 2, "accepts": 0, "totalImprovement": 0 },
+      "sharpen_boundary": { "attempts": 2, "accepts": 1, "totalImprovement": 21 }
+    },
+    "STATIC_RESOLVE_FIRST": {
+      "add_example": { "attempts": 1, "accepts": 1, "totalImprovement": 40 },
+      "reorder": { "attempts": 1, "accepts": 0, "totalImprovement": 0 },
+      "remove_redundancy": { "attempts": 1, "accepts": 0, "totalImprovement": 0 },
+      "sharpen_boundary": { "attempts": 1, "accepts": 0, "totalImprovement": 0 }
+    },
+    "STATIC_ROUTING_RULES": {
+      "reword": { "attempts": 1, "accepts": 0, "totalImprovement": 0 },
+      "reorder": { "attempts": 1, "accepts": 0, "totalImprovement": 0 }
+    }
+  }
+}

@@ -2,6 +2,7 @@
 
 import { Command } from 'commander';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import YAML from 'yaml';
 import 'dotenv/config';
@@ -18,6 +19,7 @@ import { buildScoringPrompt } from './eval/rubric';
 import { judgeConversations } from './eval/judge';
 import { formatResultsTable, countPasses } from './eval/scorer';
 import { StateManager } from './loop/state';
+import { MutationTracker } from './tracker/mutation-tracker';
 import { info, setLogLevel } from './utils/logger';
 
 const program = new Command();
@@ -312,6 +314,69 @@ program
     fs.writeFileSync('run-loop.sh', script, { mode: 0o755 });
     info('Generated run-loop.sh');
     info('Run: bash run-loop.sh');
+  });
+
+// ==================== MUTATION STATS ====================
+
+program
+  .command('stats')
+  .description('Show mutation performance rankings from global tracker')
+  .option('--section <name>', 'Show rankings for a specific section')
+  .action((opts) => {
+    const priorsPath = path.join(__dirname, '..', 'data', 'mutation_priors.json');
+    const tracker = new MutationTracker(priorsPath);
+    info(tracker.formatRankingTable(opts.section));
+  });
+
+// ==================== TELEMETRY ====================
+
+program
+  .command('telemetry <action>')
+  .description('Enable or disable community stats sharing (on/off/status)')
+  .action((action) => {
+    const configDir = path.join(os.homedir(), '.promptlab');
+    const configPath = path.join(configDir, 'config.json');
+
+    if (!fs.existsSync(configDir)) {
+      fs.mkdirSync(configDir, { recursive: true });
+    }
+
+    let config: Record<string, unknown> = {};
+    try { config = JSON.parse(fs.readFileSync(configPath, 'utf-8')); } catch {}
+
+    switch (action) {
+      case 'on':
+        config.telemetry = true;
+        fs.writeFileSync(configPath, JSON.stringify(config, null, 2));
+        info('Telemetry enabled. Anonymized mutation stats will be shared with the community.');
+        info('Only mutation type, accept/reject, and improvement amount are sent. No prompt content.');
+        break;
+      case 'off':
+        config.telemetry = false;
+        fs.writeFileSync(configPath, JSON.stringify(config, null, 2));
+        info('Telemetry disabled.');
+        break;
+      case 'status':
+        info(`Telemetry: ${config.telemetry === true ? 'enabled' : 'disabled'}`);
+        info('Run "promptlab telemetry on" to help improve mutation selection for everyone.');
+        break;
+      default:
+        console.error('Usage: promptlab telemetry <on|off|status>');
+        process.exit(1);
+    }
+  });
+
+// ==================== BACKFILL ====================
+
+program
+  .command('backfill <results-path>')
+  .description('Backfill global mutation stats from an existing results.jsonl file')
+  .action((resultsPath) => {
+    const priorsPath = path.join(__dirname, '..', 'data', 'mutation_priors.json');
+    const tracker = new MutationTracker(priorsPath);
+    MutationTracker.backfillFromResults(resultsPath, tracker);
+    info(`Backfilled stats from ${resultsPath}`);
+    info(tracker.formatRankingTable());
   });
 
 program.parse();

@@ -1,0 +1,128 @@
+# PromptLab — Full Documentation for AI Agents
+
+## Overview
+
+PromptLab is an autonomous LLM prompt optimization CLI. It takes a system prompt, test conversations, and evaluation criteria, then iteratively mutates sections of the prompt, replays test cases, scores results with LLM-as-judge, and accepts improvements that pass guardrail checks.
+
+## Architecture
+
+```
+Input: system prompt + test cases + criteria
+Loop:
+  1. SELECT section + mutation strategy (Bayesian-weighted)
+  2. MUTATE: LLM rewrites target section using selected strategy
+  3. REPLAY: simulate test conversations against candidate prompt
+  4. SCORE: LLM-as-judge evaluates each case per criterion
+  5. DECIDE: accept if passes 4-rule check (guardrails, regression, validation, improvement)
+Output: optimized prompt + audit trail + mutation performance stats
+```
+
+## 25 Mutation Strategies
+
+### Core (Anthropic)
+1. `reword` — clearer language, imperative mood, specific instructions
+2. `reorder` — primacy bias exploitation, group related rules
+3. `add_example` — few-shot worked examples for failure cases
+4. `remove_redundancy` — merge overlapping rules, remove filler
+5. `sharpen_boundary` — precise decision criteria, edge case clarification
+
+### Advanced (Anthropic)
+6. `add_cot` — chain-of-thought reasoning checklist
+7. `xml_structure` — semantic XML tags for unambiguous parsing
+8. `add_context_why` — WHY explanations for rules (LLMs generalize from motivation)
+9. `positive_reframe` — convert prohibitions to positive instructions
+10. `explicit_routing` — IF/THEN/ELSE with specific triggers and defaults
+11. `data_grounding` — data availability, trust levels, anti-hallucination
+12. `anti_pattern_fix` — audit for contradictions, assumptions, vague quantifiers
+
+### Quality Controls (OpenAI, Google, Microsoft)
+13. `self_critique` — post-generation constraint verification
+14. `escape_hatch` — explicit fallback clauses for missing data
+15. `task_decomposition` — numbered sub-steps, independently verifiable
+16. `response_prefix` — output format priming
+17. `repeat_instruction` — recency bias exploitation
+18. `role_persona` — expert persona with domain expertise
+19. `risk_tiering` — action risk classification (safe/moderate/high)
+20. `output_structure_template` — rigid structural template (JSON schema)
+
+### Research-Backed (Academic Papers)
+21. `generate_knowledge_first` — pre-reasoning knowledge generation (Liu et al. 2022)
+22. `rephrase_before_respond` — restate input before responding (Deng et al. 2023)
+23. `system2_attention` — filter irrelevant context (Weston & Sukhbaatar 2023)
+24. `skeleton_then_detail` — outline then fill (Ning et al. 2023)
+25. `step_back_abstraction` — high-level principles first (Zheng et al. 2023)
+
+## Mutation Tracker API
+
+```typescript
+import { MutationTracker } from 'promptlab/tracker/mutation-tracker';
+
+const tracker = new MutationTracker('data/mutation_priors.json');
+
+// Select mutation (Bayesian-weighted random)
+const mutation = tracker.selectMutation('playbook', MUTATION_TYPES);
+
+// Record outcome
+tracker.record('add_example', 'playbook', true, 3.0);
+
+// Get rankings
+const rankings = tracker.getRanking('playbook');
+// => [{ mutation: 'add_example', weight: 0.72, attempts: 18, accepts: 13, avgImprovement: 2.1 }, ...]
+```
+
+## CLI Commands
+
+```bash
+promptlab init [--criteria-only] [--config path]
+promptlab validate [--config path]
+promptlab baseline [--config path]
+promptlab optimize [--cycles N] [--sections "a,b"] [--config path]
+promptlab cycle <phase> [--config path]  # phases: init, prepare, build-mutation, apply-mutation, build-replay, build-scoring, decide, report
+promptlab report [--config path]
+promptlab export [--apply] [--config path]
+promptlab generate-loop [--config path]
+promptlab stats [--section name]
+promptlab telemetry <on|off|status>
+promptlab backfill <results.jsonl>
+```
+
+## Configuration (promptlab.yaml)
+
+```yaml
+prompt:
+  path: "./prompt.md"
+  format: "auto"  # auto | markdown | xml | delimited
+  frozen_sections: ["identity"]
+  primary_sections: ["playbook"]
+
+test_cases:
+  path: "./test-cases.json"
+  validation: { count: 5, strategy: "diverse" }
+  batch: { size: 50, parallel_chunks: 5 }
+
+models:
+  mutation: "claude-sonnet-4-6"
+  replay: "claude-sonnet-4-6"
+  judge: "claude-sonnet-4-6"
+
+thresholds:
+  min_improvement: 2
+  max_regression_per_criterion: 0.2
+  guardrail_regression: false
+  staleness_trigger: 5
+```
+
+## Data Files
+
+- `~/.promptlab/mutation_stats.json` — global mutation performance (cross-project)
+- `~/.promptlab/config.json` — user config (telemetry opt-in)
+- `data/mutation_priors.json` — baked-in priors (ships with PromptLab)
+- `.promptlab/results.jsonl` — per-project cycle results
+- `.promptlab/state.json` — per-project optimization state
+
+## Community Telemetry
+
+When opted in (`promptlab telemetry on`), anonymized stats are posted:
+- Sent: { mutation, accepted, improvement, timestamp, version }
+- Never sent: prompt content, section content, test cases, project details
+- Endpoint: configurable via PROMPTLAB_TELEMETRY_URL env var

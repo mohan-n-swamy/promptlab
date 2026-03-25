@@ -13,6 +13,7 @@ import { shouldKeep } from '../loop/selection';
 import { sampleBatch, selectValidationCases } from '../data/sampler';
 import { buildReplayBatches, buildReplayScoringBatches } from './batch-builder';
 import { info, warn } from '../utils/logger';
+import { MutationTracker } from '../tracker/mutation-tracker';
 import { PROMPT_ENGINEERING_REFERENCE } from '../eval/prompt-engineering-reference';
 
 /**
@@ -26,10 +27,13 @@ export class SubagentOrchestrator {
   private parsed: ParsedPrompt;
   private optimizableSections: string[];
   private contextBuilder?: (tc: TestCase) => string;
+  private tracker: MutationTracker;
 
   constructor(config: PromptLabConfig) {
     this.config = config;
     this.state = new StateManager(config.output.dir);
+    const priorsPath = path.join(__dirname, '..', '..', 'data', 'mutation_priors.json');
+    this.tracker = new MutationTracker(priorsPath);
     this.criteria = loadCriteria(config.criteria.path);
     this.testCases = JSON.parse(fs.readFileSync(config.test_cases.path, 'utf-8'));
     this.parsed = parsePrompt(config.prompt.path, {
@@ -94,10 +98,14 @@ export class SubagentOrchestrator {
   prepare(): void {
     const optState = this.state.readState();
     const section = this.optimizableSections[optState.sectionIndex % this.optimizableSections.length];
-    const mutationType = MUTATION_TYPES[optState.mutationIndex % MUTATION_TYPES.length];
+    const eligible = MUTATION_TYPES as unknown as string[];
+    const mutationType = this.tracker.selectMutation(section, eligible);
 
     const rotatingCount = this.config.test_cases.batch.size - this.config.test_cases.validation.count;
     const { batch } = sampleBatch(this.testCases, optState.validationCaseIds, rotatingCount, optState.cycle);
+
+    // Store selected mutation in state for buildMutation to use
+    this.state.writeFile('current_mutation.txt', mutationType);
 
     info(JSON.stringify({
       phase: 'prepare',
@@ -114,7 +122,9 @@ export class SubagentOrchestrator {
   buildMutation(): void {
     const optState = this.state.readState();
     const section = this.optimizableSections[optState.sectionIndex % this.optimizableSections.length];
-    const mutationType = MUTATION_TYPES[optState.mutationIndex % MUTATION_TYPES.length];
+    const mutationType = this.state.fileExists('current_mutation.txt')
+      ? this.state.readFile('current_mutation.txt').trim()
+      : this.tracker.selectMutation(section, MUTATION_TYPES as unknown as string[]);
     const sectionContent = this.state.readSection(section);
     const prompt = this.state.readPrompt();
     const otherContext = prompt.replace(sectionContent, '[TARGET SECTION REMOVED]');
@@ -141,6 +151,26 @@ export class SubagentOrchestrator {
       add_example: 'Add 1-2 concrete worked examples showing correct behavior. Show input → correct output. Include incorrect examples where helpful.',
       remove_redundancy: 'Merge overlapping rules. Remove filler and vague quantifiers. Eliminate contradictions. Shorter but same coverage.',
       sharpen_boundary: 'Make decision boundaries more precise. Replace vague criteria with explicit if/then rules. Define the "else" path.',
+      add_cot: 'Add a step-by-step reasoning checklist the system should mentally run through before responding. Use <thinking> style internal reasoning steps. Keep it short (3-5 steps max).',
+      xml_structure: 'Restructure this section using semantic XML tags to separate concerns clearly. Wrap related rules in descriptive tags. Keep all existing rules — just reorganize into tagged blocks.',
+      add_context_why: 'For each major rule, add a brief WHY explanation. LLMs generalize better when they understand motivation. Keep explanations to one sentence each.',
+      positive_reframe: 'Convert all negative instructions ("don\'t do X", "never Y") into positive instructions ("do A instead", "always B"). Positive framing is more effective than prohibitions.',
+      explicit_routing: 'Convert all vague decision points into explicit IF/THEN/ELSE rules. Every decision path must have: 1) exact trigger condition, 2) action to take, 3) explicit ELSE/default path.',
+      data_grounding: 'Add explicit data availability declarations. List what data the system HAS vs DOES NOT have access to. Add trust levels and anti-hallucination rules.',
+      anti_pattern_fix: 'Audit for prompt engineering anti-patterns: contradictory rules, implicit assumptions, vague quantifiers, redundant rules, missing default paths. Fix all found issues.',
+      self_critique: 'Add a post-generation verification step: "Before finalizing, verify your response satisfies [key constraints]." Makes the model self-check against stated rules.',
+      escape_hatch: 'Add explicit fallback clauses for when the system cannot complete the task. "If [data] is unavailable, [specific fallback]." Reduces hallucination.',
+      task_decomposition: 'Split monolithic instructions into numbered sequential sub-steps. Each step independently verifiable.',
+      response_prefix: 'Add output format priming by showing the first tokens of the desired response structure to lock the output shape.',
+      repeat_instruction: 'Duplicate the most critical instruction at the end of the section to exploit recency bias.',
+      role_persona: 'Add or refine a specific expert persona with domain expertise, experience level, and behavioral style.',
+      risk_tiering: 'Classify actions into risk tiers: Tier 1 (safe, proceed), Tier 2 (moderate, confirm), Tier 3 (high, require authorization).',
+      output_structure_template: 'Replace free-form output instructions with a rigid structural template defining exact fields, types, and constraints.',
+      generate_knowledge_first: 'Add a pre-reasoning step that generates relevant domain knowledge before applying it to the task.',
+      rephrase_before_respond: 'Add instructions to rephrase the user\'s input before generating a response, reducing misinterpretation.',
+      system2_attention: 'Add instructions to identify and discard irrelevant context before reasoning about the core task.',
+      skeleton_then_detail: 'Add instructions to outline the response structure first, then fill each section with detail.',
+      step_back_abstraction: 'Add instructions to derive high-level principles from the specific problem before reasoning toward a solution.',
     };
 
     const failureBlock = failures.map((f, i) =>
@@ -264,7 +294,9 @@ ${otherContext.slice(0, 4000)}
   decide(): void {
     const optState = this.state.readState();
     const section = this.optimizableSections[optState.sectionIndex % this.optimizableSections.length];
-    const mutationType = MUTATION_TYPES[optState.mutationIndex % MUTATION_TYPES.length];
+    const mutationType = this.state.fileExists('current_mutation.txt')
+      ? this.state.readFile('current_mutation.txt').trim()
+      : MUTATION_TYPES[optState.mutationIndex % MUTATION_TYPES.length];
 
     // Collect scoring results
     const numBatches = this.config.test_cases.batch.parallel_chunks;
@@ -295,6 +327,9 @@ ${otherContext.slice(0, 4000)}
 
     const candidateTotal = countPasses(candidateResults, this.criteria.criteria);
     const baselineTotal = countPasses(baselineResults, this.criteria.criteria);
+
+    // Record outcome in global mutation tracker
+    this.tracker.record(mutationType, section, decision.keep, candidateTotal - baselineTotal);
 
     if (decision.keep) {
       const mutated = this.state.readMutationResult();
@@ -329,13 +364,12 @@ ${otherContext.slice(0, 4000)}
     };
     this.state.appendResult(result);
 
-    // Advance
-    optState.mutationIndex++;
-    if (optState.mutationIndex >= MUTATION_TYPES.length) {
-      optState.mutationIndex = 0;
+    // Advance (section cycles deterministically, mutation is selected by tracker)
+    optState.cycle++;
+    // Rotate section every N cycles to ensure coverage
+    if (optState.cycle % MUTATION_TYPES.length === 0) {
       optState.sectionIndex++;
     }
-    optState.cycle++;
     this.state.writeState(optState);
 
     info(JSON.stringify({

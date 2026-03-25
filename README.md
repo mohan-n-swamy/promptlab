@@ -4,9 +4,13 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue.svg)](https://www.typescriptlang.org/)
 [![Node.js](https://img.shields.io/badge/Node.js-18%2B-green.svg)](https://nodejs.org/)
 
+> **Automated prompt engineering for Claude, GPT, Gemini, and any LLM.** 25 research-backed mutation strategies. Bayesian-weighted selection that learns what works. Community stats sharing.
+
 **PromptLab** is an open-source CLI tool that **automatically improves your LLM system prompts** using an iterative mutate-replay-score-decide optimization loop. Point it at any system prompt, give it test conversations and evaluation criteria, and let it run overnight — wake up to a measurably better prompt with a full audit trail of every change.
 
 Built for prompt engineers, AI engineers, and anyone who maintains system prompts for chatbots, AI agents, code assistants, content generators, RAG pipelines, or any LLM-powered application.
+
+**25 mutation strategies** sourced from Anthropic, OpenAI, Google, Microsoft, and academic research (DSPy, APE, CoVe, SoT). A **global performance tracker** learns which strategies work best — across projects, across runs — so every optimization starts smarter than the last.
 
 ---
 
@@ -104,15 +108,78 @@ This means every mutation PromptLab generates is informed by the same techniques
 
 See [`src/eval/prompt-engineering-reference.ts`](src/eval/prompt-engineering-reference.ts) for the full reference.
 
-### The Five Mutation Types
+### 25 Mutation Strategies
 
-| Type | What It Does |
-|------|-------------|
-| `reword` | Rewrite with clearer, more precise language. Same rules, better phrasing. |
-| `reorder` | Move important rules first (LLMs have primacy bias). Group related rules. |
-| `add_example` | Add worked examples for failure cases (few-shot learning). |
-| `remove_redundancy` | Merge overlapping rules. Remove filler. Shorter = less confusion. |
-| `sharpen_boundary` | Make decision criteria more precise. Clarify edge cases. |
+Sourced from Anthropic, OpenAI, Google, Microsoft, and academic research. Each is a specific, actionable text transformation — not vague advice.
+
+#### Core (5) — Anthropic Prompt Engineering Guide
+| Type | Source | What It Does |
+|------|--------|-------------|
+| `reword` | [Anthropic — Be Clear and Direct](https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/be-clear-and-direct) | Rewrite with clearer, more precise language. Imperative mood, specific instructions. |
+| `reorder` | [Anthropic — Long Context Tips](https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/long-context-window-tips) | Move important rules first (LLMs have primacy bias). Group related rules. |
+| `add_example` | [Anthropic — Multishot Prompting](https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/multishot-prompting) | Add worked examples for failure cases (few-shot learning). |
+| `remove_redundancy` | [Anthropic — Best Practices](https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/claude-prompting-best-practices) | Merge overlapping rules. Remove filler. Shorter = less confusion. |
+| `sharpen_boundary` | [Anthropic — Be Clear and Direct](https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/be-clear-and-direct) | Make decision criteria more precise. Clarify edge cases. |
+
+#### Advanced (7) — Anthropic Best Practices
+| Type | Source | What It Does |
+|------|--------|-------------|
+| `add_cot` | [Anthropic — Chain of Thought](https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/chain-of-thought) | Add step-by-step reasoning checklist (chain-of-thought). |
+| `xml_structure` | [Anthropic — Use XML Tags](https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/use-xml-tags) | Restructure into semantic XML tags for unambiguous parsing. |
+| `add_context_why` | [Anthropic — Best Practices](https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/claude-prompting-best-practices) | Add WHY explanations to major rules — LLMs generalize from motivation. |
+| `positive_reframe` | [Anthropic — Best Practices](https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/claude-prompting-best-practices) | Convert "don't do X" into "do A instead" — positive framing is more effective. |
+| `explicit_routing` | [Anthropic — Best Practices](https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/claude-prompting-best-practices) | Convert vague decisions into IF/THEN/ELSE with specific triggers and defaults. |
+| `data_grounding` | [Anthropic — Best Practices](https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/claude-prompting-best-practices) | Declare data availability, trust levels, anti-hallucination rules. |
+| `anti_pattern_fix` | [Anthropic — Best Practices](https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/claude-prompting-best-practices) | Audit for contradictory rules, implicit assumptions, vague quantifiers. |
+
+#### Quality Controls (8) — OpenAI, Google, Microsoft
+| Type | Source | What It Does |
+|------|--------|-------------|
+| `self_critique` | [Google — Prompting Strategies](https://ai.google.dev/gemini-api/docs/prompting-strategies) | Add post-generation verification: "verify your response satisfies all constraints." |
+| `escape_hatch` | [Microsoft — Prompt Engineering](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/prompt-engineering) | Add explicit fallback clauses: "if data is unavailable, do X." Reduces hallucination. |
+| `task_decomposition` | [Microsoft — Prompt Engineering](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/prompt-engineering), [Google — Prompting Strategies](https://ai.google.dev/gemini-api/docs/prompting-strategies) | Split monolithic instructions into numbered, independently verifiable sub-steps. |
+| `response_prefix` | [Google — Prompting Strategies](https://ai.google.dev/gemini-api/docs/prompting-strategies), [Microsoft](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/prompt-engineering) | Prime output format by starting the expected structure in the prompt. |
+| `repeat_instruction` | [Microsoft — Prompt Engineering](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/prompt-engineering) | Duplicate critical instruction at end to exploit recency bias. |
+| `role_persona` | [OpenAI — Prompt Engineering](https://platform.openai.com/docs/guides/prompt-engineering), [Google](https://ai.google.dev/gemini-api/docs/prompting-strategies) | Define specific expert persona with domain expertise and behavioral style. |
+| `risk_tiering` | [Google — Agentic Prompting](https://ai.google.dev/gemini-api/docs/prompting-strategies) | Classify actions into risk tiers: safe (proceed), moderate (confirm), high (authorize). |
+| `output_structure_template` | [OpenAI — Prompt Engineering](https://platform.openai.com/docs/guides/prompt-engineering), [Microsoft](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/prompt-engineering) | Replace free-form output with rigid structural template (JSON schema, fields). |
+
+#### Research-Backed (5) — Academic Papers
+| Type | Source | What It Does |
+|------|--------|-------------|
+| `generate_knowledge_first` | [Liu et al. 2022 — Generated Knowledge Prompting](https://arxiv.org/abs/2110.08387) | Pre-reasoning step: generate domain knowledge before applying it to the task. |
+| `rephrase_before_respond` | [Deng et al. 2023 — Rephrase and Respond](https://arxiv.org/abs/2311.04205) | Restate the user's input before responding — reduces misinterpretation. |
+| `system2_attention` | [Weston & Sukhbaatar 2023 — System 2 Attention](https://arxiv.org/abs/2311.11829) | Filter out irrelevant context/distractors before reasoning. |
+| `skeleton_then_detail` | [Ning et al. 2023 — Skeleton-of-Thought](https://arxiv.org/abs/2307.15337) | Outline response structure first, then fill sections. |
+| `step_back_abstraction` | [Zheng et al. 2023 — Step-Back Prompting](https://arxiv.org/abs/2310.06117) | Derive high-level principles before reasoning about specifics. |
+
+### Bayesian Mutation Selection
+
+PromptLab doesn't cycle through mutations blindly. A **global performance tracker** learns which strategies work best:
+
+- **Per-mutation tracking**: accept/reject rate and score improvement for each strategy
+- **Per-section tracking**: "add_example works on playbooks but not routing rules"
+- **Cross-project learning**: `~/.promptlab/mutation_stats.json` accumulates across all projects
+- **Baked-in priors**: new installs start with data from production optimization runs
+- **Bayesian weighting**: `weight = (accepts + 1) / (attempts + 2)` — proven strategies picked more often, new ones get fair trials, bad ones fade but never reach zero
+
+```bash
+# See what's working
+npx promptlab stats
+
+# Section-specific rankings
+npx promptlab stats --section playbook
+```
+
+Example output:
+```
+Mutation Performance (global):
+  add_example              0.72  (13/18 accepted, avg +2.1)
+  explicit_routing         0.67  (6/9 accepted, avg +1.8)
+  add_cot                  0.60  (5/8 accepted, avg +1.5)
+  reword                   0.45  (8/18 accepted, avg +0.8)
+  reorder                  0.25  (2/8 accepted, avg +0.3)
+```
 
 ### The Four-Rule Accept/Reject Decision
 
@@ -122,6 +189,36 @@ A mutation is accepted only if ALL of these pass:
 2. **No single criterion regresses >20%** — prevents trading one quality for another
 3. **Validation set holds** — pinned validation cases must not regress (catches subtle regressions)
 4. **Total score improves by threshold** — net improvement must exceed configurable minimum (default: +2 passes)
+
+---
+
+## Community Telemetry — Help Everyone Optimize Better
+
+PromptLab can optionally share **anonymized mutation stats** with the community. When enabled, every optimization cycle you run helps everyone else's future runs start smarter.
+
+**What's shared:** mutation type, accept/reject, score improvement amount, timestamp.
+**What's NEVER shared:** prompt content, section content, test cases, project details, API keys.
+
+```bash
+# Opt in (one-time)
+npx promptlab telemetry on
+
+# Check status
+npx promptlab telemetry status
+
+# Opt out anytime
+npx promptlab telemetry off
+
+# Or use env var
+PROMPTLAB_TELEMETRY=1 npx promptlab optimize
+```
+
+**Why this matters:** With enough community data, PromptLab can answer questions like "which mutation strategies work best with Claude Sonnet for customer support prompts?" — turning individual experiments into collective intelligence.
+
+You can also backfill stats from existing optimization runs:
+```bash
+npx promptlab backfill ./results.jsonl
+```
 
 ---
 
@@ -512,6 +609,10 @@ context:
 | `promptlab export` | Show diff between original and optimized prompt |
 | `promptlab export --apply` | Write optimized prompt back to source file |
 | `promptlab generate-loop` | Generate `run-loop.sh` for overnight execution |
+| `promptlab stats` | Show global mutation performance rankings |
+| `promptlab stats --section <name>` | Show rankings for a specific prompt section |
+| `promptlab telemetry on\|off\|status` | Manage community stats sharing |
+| `promptlab backfill <results.jsonl>` | Import stats from existing optimization runs |
 
 ---
 
@@ -550,7 +651,7 @@ src/
   prompt/
     parser.ts             # Multi-format parser (markdown/xml/delimited/auto)
     assembler.ts          # Reassemble sections into full prompt
-    types.ts              # PromptSection, ParsedPrompt, MutationType
+    types.ts              # PromptSection, ParsedPrompt, 25 MutationTypes
   data/
     types.ts              # TestCase, Criterion, CaseScore, CycleResult
     loader.ts             # Load + Zod-validate test case JSON
@@ -560,6 +661,7 @@ src/
     rubric.ts             # Build judge prompts from criteria YAML
     judge.ts              # Call LLM judge, parse scored output
     scorer.ts             # Aggregate scores, compute pass rates, detect regressions
+    prompt-engineering-reference.ts # Anthropic best practices XML reference
   replay/
     engine.ts             # Replay test cases against candidate prompts
     types.ts              # ReplayResult, ReplayTurn
@@ -567,12 +669,17 @@ src/
     runner.ts             # API mode: full autonomous optimization loop
     selection.ts          # Accept/reject decision logic (4 rules)
     state.ts              # File-based state management for resume
+  tracker/
+    mutation-tracker.ts   # Global mutation performance tracker (Bayesian selection)
+    types.ts              # MutationRecord, TrackerData, MutationRanking
   subagent/
     orchestrator.ts       # Subagent mode: phase-based CLI + file I/O
     batch-builder.ts      # Build parallel batch files for external agents
   utils/
     anthropic.ts          # API client with retry, throttle, cost tracking
     logger.ts             # Structured logging
+data/
+  mutation_priors.json    # Baked-in priors from production optimization runs
 ```
 
 ---
@@ -583,6 +690,10 @@ src/
 |---------|-----------|---------------|------|-----------|
 | Autonomous overnight | Yes | No | Partial | No |
 | Section-level mutations | Yes | N/A | No | No |
+| 25 research-backed mutation strategies | Yes | N/A | Partial | No |
+| Bayesian mutation selection | Yes | N/A | No | No |
+| Cross-project learning | Yes | N/A | No | No |
+| Community telemetry | Yes | N/A | No | No |
 | Guardrail protection | Yes | Manual | No | Partial |
 | LLM-as-judge scoring | Yes | Manual | Yes | Yes |
 | Subagent mode (Claude Code) | Yes | N/A | No | No |
@@ -636,7 +747,18 @@ Contributions welcome! Areas of interest:
 
 PromptLab is inspired by **Andrej Karpathy's [AutoResearch](https://github.com/karpathy/autoresearch)** — the idea that LLMs can autonomously run research loops (hypothesize, test, evaluate, iterate) as a universal skill. Additional inspiration from [balukosuri/Andrej-Karpathy-s-Autoresearch-As-a-Universal-Skill](https://github.com/balukosuri/Andrej-Karpathy-s-Autoresearch-As-a-Universal-Skill), which explored this pattern as a reusable framework. PromptLab applies the AutoResearch loop specifically to prompt optimization: mutate a hypothesis (prompt section), test it (replay), evaluate it (LLM-as-judge), and decide whether to keep it — running autonomously overnight.
 
-The core optimization loop has been validated across 16+ cycles producing measurable improvements (+54 score points) on a production customer support chatbot processing thousands of conversations daily.
+### Research Sources
+
+The 25 mutation strategies are sourced from:
+- **[Anthropic](https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering)** — Claude prompting best practices (12 strategies)
+- **[OpenAI](https://platform.openai.com/docs/guides/prompt-engineering)** — GPT prompt engineering guide
+- **[Google](https://ai.google.dev/gemini-api/docs/prompting-strategies)** — Gemini prompting strategies
+- **[Microsoft](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/prompt-engineering)** — Azure OpenAI prompt engineering
+- **[DAIR.ai Prompt Engineering Guide](https://www.promptingguide.ai/)** — comprehensive survey of techniques
+- **Academic papers**: Generated Knowledge Prompting (Liu et al. 2022), Rephrase and Respond (Deng et al. 2023), System 2 Attention (Weston & Sukhbaatar 2023), Skeleton-of-Thought (Ning et al. 2023), Step-Back Prompting (Zheng et al. 2023)
+- **Optimization frameworks**: DSPy, APE (Automatic Prompt Engineer), EvoPrompt
+
+The core optimization loop has been validated across 25+ cycles producing measurable improvements on a production customer support chatbot processing thousands of conversations daily.
 
 Built with [Anthropic Claude](https://www.anthropic.com), [Zod](https://zod.dev), [Commander.js](https://github.com/tj/commander.js), and TypeScript.
 
