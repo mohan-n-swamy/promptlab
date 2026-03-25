@@ -14,9 +14,10 @@ import { shouldKeep } from './selection';
 import { sampleBatch, selectValidationCases } from '../data/sampler';
 import { complete } from '../utils/anthropic';
 import { info, warn } from '../utils/logger';
+import { PROMPT_ENGINEERING_REFERENCE } from '../eval/prompt-engineering-reference';
 
 /**
- * Build a generic mutation prompt.
+ * Build a generic mutation prompt with Anthropic prompt engineering best practices.
  */
 function buildMutationPrompt(
   sectionName: string,
@@ -26,20 +27,22 @@ function buildMutationPrompt(
   otherContext: string,
 ): string {
   const MUTATION_DESCRIPTIONS: Record<string, string> = {
-    reword: 'Rewrite with clearer, more precise language. Keep same structure and rules. Replace ambiguous phrases with specific instructions.',
-    reorder: 'Reorder rules by importance (most impactful first). LLMs pay more attention to earlier content. Group related rules. Keep all rules.',
-    add_example: 'Add 1-2 concrete worked examples showing correct behavior for the failure cases below.',
-    remove_redundancy: 'Merge overlapping rules. Remove filler. Shorter but same coverage.',
-    sharpen_boundary: 'Make decision boundaries more precise. Clarify edge cases.',
+    reword: 'Rewrite with clearer, more precise language. Keep same structure and rules. Replace ambiguous phrases with specific instructions. Use imperative mood. Be specific, not vague.',
+    reorder: 'Reorder rules by importance (most impactful first). LLMs have primacy bias — they pay more attention to earlier content. Group related rules together. Keep all rules.',
+    add_example: 'Add 1-2 concrete worked examples showing correct behavior for the failure cases below. Show input → correct output pairs. Include both correct AND incorrect examples where helpful.',
+    remove_redundancy: 'Merge overlapping rules. Remove filler and vague quantifiers. Eliminate contradictions. Shorter but same coverage. Every sentence should earn its place.',
+    sharpen_boundary: 'Make decision boundaries more precise. Replace vague criteria ("when appropriate") with explicit if/then rules. Clarify edge cases. Define the "else" path.',
   };
 
   const failureBlock = failures.slice(0, 5).map((f, i) =>
     `Case ${i + 1} (${f.caseId}):\n  Failures: ${f.failureReasons.join('; ')}`
   ).join('\n\n');
 
-  return `You are optimizing a system prompt to improve quality scores.
+  return `You are an expert prompt engineer optimizing a system prompt to improve quality scores. Apply Anthropic's prompt engineering best practices when rewriting.
 
 ## TASK: ${MUTATION_DESCRIPTIONS[mutationType] || mutationType}
+
+${PROMPT_ENGINEERING_REFERENCE}
 
 ## SECTION TO MODIFY: ${sectionName}
 
@@ -47,7 +50,7 @@ function buildMutationPrompt(
 ${sectionContent}
 \`\`\`
 
-## WORST-PERFORMING CASES:
+## WORST-PERFORMING CASES (the system failed on these — your rewrite should fix them):
 
 ${failureBlock || '(no specific failures identified)'}
 
@@ -55,11 +58,12 @@ ${failureBlock || '(no specific failures identified)'}
 
 ${otherContext.slice(0, 4000)}
 
-## RULES:
+## OUTPUT RULES:
 1. Output ONLY the rewritten section content. No code fences, no explanation, no preamble.
 2. Keep roughly the same length (+-20%).
-3. Section must be self-contained.
-4. Do NOT remove safety/guardrail rules.`;
+3. Section must be self-contained — no references to other sections by name.
+4. Do NOT remove safety/guardrail rules.
+5. Apply the prompt engineering best practices above — especially: specificity over vagueness, imperative mood, explicit if/then logic, and primacy ordering.`;
 }
 
 /**

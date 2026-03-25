@@ -80,6 +80,30 @@ PromptLab treats prompt optimization as a **search problem** over the space of s
                     └──────────────┘
 ```
 
+### Anthropic Best Practices Built Into Every Mutation
+
+Every mutation prompt is injected with a comprehensive, structured XML reference of **Anthropic's official prompt engineering best practices** — sourced from their [prompting best practices guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices). The mutator LLM is guided by 13 categories and 35+ specific techniques:
+
+| Category | Key Techniques |
+|----------|---------------|
+| Clarity & Directness | Imperative mood, specific output constraints, sequential steps |
+| Context & Motivation | Explain WHY rules matter — Claude generalizes from explanation |
+| Few-Shot Examples | 3-5 diverse examples in `<example>` tags, show correct AND incorrect |
+| XML Structure | `<instructions>`, `<context>`, `<rules>` tags reduce misinterpretation |
+| Role Assignment | Specific roles + explicit CAN/CANNOT capability boundaries |
+| Long Context | Data at top, queries at bottom (+30% quality), quote grounding |
+| Chain of Thought | `<thinking>` tags, self-check before final answer, step-by-step |
+| Output Control | Format specification, preamble elimination, front-load answers |
+| Guardrails | Positive framing, grouped visually, NEVER/ALWAYS used sparingly |
+| Decision Logic | Explicit if/then rules, specific triggers, default/else paths |
+| Data Handling | Declare availability, specify format, distinguish trust levels |
+| Prompt Chaining | Generate -> critique -> refine self-correction pattern |
+| Anti-Patterns | Contradictory rules, redundancy, vague quantifiers, over-prompting |
+
+This means every mutation PromptLab generates is informed by the same techniques Anthropic recommends — not just "rewrite this better" but "apply primacy ordering, use explicit if/then logic, add worked examples, eliminate vague quantifiers."
+
+See [`src/eval/prompt-engineering-reference.ts`](src/eval/prompt-engineering-reference.ts) for the full reference.
+
 ### The Five Mutation Types
 
 | Type | What It Does |

@@ -13,6 +13,7 @@ import { shouldKeep } from '../loop/selection';
 import { sampleBatch, selectValidationCases } from '../data/sampler';
 import { buildReplayBatches, buildReplayScoringBatches } from './batch-builder';
 import { info, warn } from '../utils/logger';
+import { PROMPT_ENGINEERING_REFERENCE } from '../eval/prompt-engineering-reference';
 
 /**
  * Subagent orchestrator — phase-based CLI for external agent execution.
@@ -135,20 +136,22 @@ export class SubagentOrchestrator {
     }
 
     const MUTATION_DESCRIPTIONS: Record<string, string> = {
-      reword: 'Rewrite with clearer, more precise language. Keep same structure and rules.',
-      reorder: 'Reorder rules by importance (most impactful first). Keep all rules.',
-      add_example: 'Add 1-2 concrete worked examples showing correct behavior.',
-      remove_redundancy: 'Merge overlapping rules. Remove filler. Shorter but same coverage.',
-      sharpen_boundary: 'Make decision boundaries more precise. Clarify edge cases.',
+      reword: 'Rewrite with clearer, more precise language. Keep same structure and rules. Use imperative mood. Be specific, not vague.',
+      reorder: 'Reorder rules by importance (most impactful first). LLMs have primacy bias. Group related rules. Keep all rules.',
+      add_example: 'Add 1-2 concrete worked examples showing correct behavior. Show input → correct output. Include incorrect examples where helpful.',
+      remove_redundancy: 'Merge overlapping rules. Remove filler and vague quantifiers. Eliminate contradictions. Shorter but same coverage.',
+      sharpen_boundary: 'Make decision boundaries more precise. Replace vague criteria with explicit if/then rules. Define the "else" path.',
     };
 
     const failureBlock = failures.map((f, i) =>
       `Case ${i + 1} (${f.caseId}):\n  Failures: ${f.failureReasons.join('; ')}`
     ).join('\n\n');
 
-    const mutationPrompt = `You are optimizing a system prompt to improve quality scores.
+    const mutationPrompt = `You are an expert prompt engineer optimizing a system prompt to improve quality scores. Apply Anthropic's prompt engineering best practices when rewriting.
 
 ## TASK: ${MUTATION_DESCRIPTIONS[mutationType] || mutationType}
+
+${PROMPT_ENGINEERING_REFERENCE}
 
 ## SECTION TO MODIFY: ${section}
 
@@ -156,7 +159,7 @@ export class SubagentOrchestrator {
 ${sectionContent}
 \`\`\`
 
-## WORST-PERFORMING CASES:
+## WORST-PERFORMING CASES (the system failed on these — your rewrite should fix them):
 
 ${failureBlock || '(no specific failures identified)'}
 
@@ -164,7 +167,7 @@ ${failureBlock || '(no specific failures identified)'}
 
 ${otherContext.slice(0, 4000)}
 
-## RULES:
+## OUTPUT RULES:
 1. Output ONLY the rewritten section content. No code fences, no explanation, no preamble.
 2. Keep roughly the same length (+-20%).
 3. Section must be self-contained.
