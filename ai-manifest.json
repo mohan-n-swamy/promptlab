@@ -5,7 +5,7 @@
   "name": "promptlab",
   "headline": "PromptLab \u2014 Evolutionary Prompt Optimizer & Golden-Set Evaluator",
   "description": "Autonomous evolutionary LLM prompt optimizer with golden-set evaluation, regression gates, and cost-accuracy Pareto scoring.",
-  "abstract": "An autonomous evolutionary prompt optimization CLI (TypeScript/Node) that mutates prompts against golden test cases, evaluates rubrics, blocks regressions, and tracks cost-vs-accuracy improvements.",
+  "abstract": "Autonomous evolutionary LLM prompt optimizer with golden-set evaluation, regression gates, and cost-accuracy Pareto scoring.",
   "problemSolved": "Hand-tuning system prompts by vibe breaks three old edge cases every time you fix a new one. `promptlab` runs structured mutation-and-eval loops over golden JSON datasets with explicit criteria YAML.",
   "license": "https://opensource.org/licenses/MIT",
   "codeRepository": "https://github.com/mohan-n-swamy/promptlab",
@@ -43,8 +43,7 @@
   "configurableInputs": [
     {
       "name": "LOG_LEVEL",
-      "default": "info",
-      "description": "Optional diagnostic verbosity control"
+      "default": "info"
     }
   ],
   "quickstart": [

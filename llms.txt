@@ -2,7 +2,7 @@
 
 > Autonomous evolutionary LLM prompt optimizer with golden-set evaluation, regression gates, and cost-accuracy Pareto scoring.
 
-An autonomous evolutionary prompt optimization CLI (TypeScript/Node) that mutates prompts against golden test cases, evaluates rubrics, blocks regressions, and tracks cost-vs-accuracy improvements.
+Autonomous evolutionary LLM prompt optimizer with golden-set evaluation, regression gates, and cost-accuracy Pareto scoring.
 
 - Live AI Web Index: https://mohan-n-swamy.github.io/repos/promptlab/
 - Single-File Full Context (`llms-full.txt`): https://mohan-n-swamy.github.io/repos/promptlab/llms-full.txt

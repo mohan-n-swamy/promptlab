@@ -33,4 +33,4 @@ npx promptlab --help   # CLI
 - p-limit for API concurrency control
 - JSONL for results logging (append-only)
 - File-based state management for resume capability
-- No domain-specific code — all NorthstarOps / Kamakshi logic stays in autoprompt
+- No domain-specific code — all organization-specific logic stays in autoprompt
