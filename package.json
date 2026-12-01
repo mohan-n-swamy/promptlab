@@ -57,11 +57,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/mohannsn/promptlab"
+    "url": "https://github.com/mohan-n-swamy/promptlab"
   },
-  "homepage": "https://github.com/mohannsn/promptlab#readme",
+  "homepage": "https://github.com/mohan-n-swamy/promptlab#readme",
   "bugs": {
-    "url": "https://github.com/mohannsn/promptlab/issues"
+    "url": "https://github.com/mohan-n-swamy/promptlab/issues"
   },
   "license": "MIT",
   "dependencies": {
