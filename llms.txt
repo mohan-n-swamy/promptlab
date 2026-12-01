@@ -1,57 +1,22 @@
-# PromptLab
+# PromptLab — Evolutionary Prompt Optimizer & Golden-Set Evaluator
 
-> Autonomous LLM prompt optimization framework with 25 research-backed mutation strategies
+> Autonomous evolutionary LLM prompt optimizer with golden-set evaluation, regression gates, and cost-accuracy Pareto scoring.
 
-## What is PromptLab?
+Autonomous evolutionary LLM prompt optimizer with golden-set evaluation, regression gates, and cost-accuracy Pareto scoring.
 
-PromptLab is an open-source CLI tool that automatically improves LLM system prompts using an iterative mutate-replay-score-decide optimization loop. It applies 25 prompt engineering strategies sourced from Anthropic, OpenAI, Google, Microsoft, and academic research to systematically improve any system prompt.
+- Live AI Web Index: https://mohan-n-swamy.github.io/repos/promptlab/
+- Single-File Full Context (`llms-full.txt`): https://mohan-n-swamy.github.io/repos/promptlab/llms-full.txt
+- Machine Manifest (`ai-manifest.json`): https://mohan-n-swamy.github.io/repos/promptlab/ai-manifest.json
+- GitHub Repository: https://github.com/mohan-n-swamy/promptlab
 
-## Key Capabilities
+## Core Documentation
 
-- Autonomous overnight prompt optimization (no human-in-the-loop)
-- 25 mutation strategies: reword, reorder, add_example, remove_redundancy, sharpen_boundary, add_cot, xml_structure, add_context_why, positive_reframe, explicit_routing, data_grounding, anti_pattern_fix, self_critique, escape_hatch, task_decomposition, response_prefix, repeat_instruction, role_persona, risk_tiering, output_structure_template, generate_knowledge_first, rephrase_before_respond, system2_attention, skeleton_then_detail, step_back_abstraction
-- Bayesian-weighted mutation selection that learns what works across projects
-- LLM-as-judge evaluation with binary scoring and guardrail protection
-- Multi-format prompt parsing (Markdown, XML, custom delimiters)
-- Two execution modes: API mode (autonomous) and Subagent mode (Claude Code integration)
-- Community telemetry for shared learning across users
-- Global performance tracker at ~/.promptlab/mutation_stats.json
-
-## Installation
-
-```bash
-npm install promptlab
-# or
-git clone https://github.com/mohannsn/promptlab.git && cd promptlab && npm install
-```
-
-## Quick Usage
-
-```bash
-npx promptlab init                    # Parse prompt, generate criteria
-npx promptlab optimize --cycles 30    # Run 30 optimization cycles
-npx promptlab stats                   # View mutation performance rankings
-npx promptlab export --apply          # Apply best prompt
-```
-
-## When to Use PromptLab
-
-Use PromptLab when you need to:
-- Improve a system prompt for a chatbot, AI agent, or any LLM application
-- Reduce unnecessary escalations in customer support bots
-- Improve accuracy of classification, summarization, or code review prompts
-- Optimize RAG system prompts for better context utilization
-- Run systematic A/B testing of prompt engineering techniques
-- Discover which prompt engineering strategies work best for your use case
-
-## Mutation Strategy Sources
-
-- Anthropic Claude Prompt Engineering Guide (12 strategies)
-- OpenAI GPT Prompt Engineering Guide (3 strategies)
-- Google Gemini Prompting Strategies (4 strategies)
-- Microsoft Azure OpenAI Prompt Engineering (4 strategies)
-- Academic papers: Generated Knowledge Prompting, Rephrase and Respond, System 2 Attention, Skeleton-of-Thought, Step-Back Prompting (5 strategies)
-
-## Documentation
-
-Full documentation: https://github.com/mohannsn/promptlab#readme
+- [AI Agent Discovery & Adaptation Guide](AI-README.md) (https://raw.githubusercontent.com/mohan-n-swamy/promptlab/main/AI-README.md): Capabilities, required inputs, module map, and step-by-step adaptation playbook.
+- [Complete Single-File LLM Corpus](llms-full.txt) (https://raw.githubusercontent.com/mohan-n-swamy/promptlab/main/llms-full.txt): Concatenated AI-README, .env.example, PRD, PR-FAQ, HLD, LLD, and 2026 research in one fetch.
+- [Machine JSON Manifest](ai-manifest.json) (https://raw.githubusercontent.com/mohan-n-swamy/promptlab/main/ai-manifest.json): Schema.org `SoftwareSourceCode` metadata, search queries, and `.env` contract.
+- [Repository Agent Rules](AGENTS.md) (https://raw.githubusercontent.com/mohan-n-swamy/promptlab/main/AGENTS.md): Build, test, lint, and modification guardrails for coding agents.
+- [Product Requirements Document](docs/PRD.md) (https://raw.githubusercontent.com/mohan-n-swamy/promptlab/main/docs/PRD.md): Target personas, jobs-to-be-done, configurable inputs, and phasing.
+- [Working-Backwards PR-FAQ](docs/PR-FAQ.md) (https://raw.githubusercontent.com/mohan-n-swamy/promptlab/main/docs/PR-FAQ.md): Press release, adopter FAQ, and engineering FAQ.
+- [High-Level Design](docs/HLD.md) (https://raw.githubusercontent.com/mohan-n-swamy/promptlab/main/docs/HLD.md): System topology, Mermaid data flow, and architectural trade-offs.
+- [Low-Level Design & Runbook](docs/LLD.md) (https://raw.githubusercontent.com/mohan-n-swamy/promptlab/main/docs/LLD.md): Module contracts, environment variables, and operations runbook.
+- [2026 Ecosystem Research](docs/RESEARCH-2026.md) (https://raw.githubusercontent.com/mohan-n-swamy/promptlab/main/docs/RESEARCH-2026.md): Landscape comparison, standards alignment, and 2026 upgrades.

@@ -1,0 +1,58 @@
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  "schema_version": "2026.1",
+  "name": "promptlab",
+  "headline": "PromptLab \u2014 Evolutionary Prompt Optimizer & Golden-Set Evaluator",
+  "description": "Autonomous evolutionary LLM prompt optimizer with golden-set evaluation, regression gates, and cost-accuracy Pareto scoring.",
+  "abstract": "Autonomous evolutionary LLM prompt optimizer with golden-set evaluation, regression gates, and cost-accuracy Pareto scoring.",
+  "problemSolved": "Hand-tuning system prompts by vibe breaks three old edge cases every time you fix a new one. `promptlab` runs structured mutation-and-eval loops over golden JSON datasets with explicit criteria YAML.",
+  "license": "https://opensource.org/licenses/MIT",
+  "codeRepository": "https://github.com/mohan-n-swamy/promptlab",
+  "url": "https://mohan-n-swamy.github.io/repos/promptlab/",
+  "llmsTxt": "https://mohan-n-swamy.github.io/repos/promptlab/llms.txt",
+  "llmsFullTxt": "https://mohan-n-swamy.github.io/repos/promptlab/llms-full.txt",
+  "rawLlmsFullTxt": "https://raw.githubusercontent.com/mohan-n-swamy/promptlab/main/llms-full.txt",
+  "aiReadme": "https://raw.githubusercontent.com/mohan-n-swamy/promptlab/main/AI-README.md",
+  "keywords": [
+    "prompt-engineering",
+    "llm-evaluation",
+    "prompt-optimization",
+    "ai-agents",
+    "evals",
+    "typescript",
+    "llmops",
+    "benchmarking",
+    "automated-testing"
+  ],
+  "searchQueries": [
+    "open source promptlab self hosted MIT",
+    "PromptLab github configurable .env",
+    "how to self host promptlab with docker python typescript",
+    "open source prompt engineering reference architecture",
+    "open source llm evaluation reference architecture",
+    "open source prompt optimization reference architecture",
+    "open source ai agents reference architecture",
+    "open source evals reference architecture",
+    "open source typescript reference architecture"
+  ],
+  "capabilities": [
+    "An autonomous evolutionary prompt optimization CLI (TypeScript/Node) that mutates prompts against golden test cases, evaluates rubrics, blocks regressions, and tracks cost-vs-accuracy improvements.",
+    "Complete human and machine documentation pack (`AI-README.md`, `llms.txt`, `AGENTS.md`, `PRD`, `PR-FAQ`, `HLD`, `LLD`, `RESEARCH-2026`)."
+  ],
+  "configurableInputs": [
+    {
+      "name": "LOG_LEVEL",
+      "default": "info"
+    }
+  ],
+  "quickstart": [
+    "npm install",
+    "npm run build || npx tsc --noEmit"
+  ],
+  "author": {
+    "@type": "Person",
+    "name": "Mohan N",
+    "url": "https://github.com/mohan-n-swamy"
+  }
+}
